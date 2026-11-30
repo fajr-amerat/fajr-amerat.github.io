@@ -443,6 +443,9 @@ function regDone(token, name) {
 
 /* ───────────────────────── المدير ───────────────────────── */
 let A = null, aKey = store.get('fajr_admin_' + CODE, ''), aQ = '', aG = '', aPlace = '', aSort = 'p', aThr = null, aMsg = '', aHidden = false, aDup = false;
+// قائمة المسجّلين صفحاتٌ: 40 ثم «اعرض آخرين» — وكل تغييرٍ في البحث أو التصفية يعيدها إلى 40
+const PAGE = 40;
+let aLim = PAGE;
 // مفتاح الشخص: الاسم الأوّل واسم الأب بعد التوحيد — يطابق name_key في QMC_FAJR_PKG حرفًا بحرف
 function nameNorm(s) {
   let l = String(s || '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْـ]/g, '');
@@ -541,20 +544,22 @@ function renderAdmin() {
       <button class="mini y" id="a-addbtn" style="margin-top:6px">إضافة المساجد</button></form>
     <p class="muted">المعتمدة: ${ar(approved.length)} — ${approved.map(p => esc(p.name) + ' (' + ar(p.kids) + ')').join('، ') || 'لا شيء بعد'}</p></div>
   <div class="card"><h2>المسجّلون</h2>
-    <div class="tools"><input id="f-q" placeholder="بحث بالاسم أو الجوال" value="${esc(aQ)}">
+    <div class="tools" id="f-tools"><input id="f-q" placeholder="بحث بالاسم أو الجوال" value="${esc(aQ)}">
       <select id="f-g"><option value="">الجميع</option><option value="M"${aG === 'M' ? ' selected' : ''}>رجال الفجر</option><option value="F"${aG === 'F' ? ' selected' : ''}>نساء الفجر</option></select>
       <select id="f-p"><option value="">كل المساجد</option>${approved.concat(pending).map(p => `<option value="${p.id}"${aPlace === String(p.id) ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
       <select id="f-s"><option value="p">الأكثر صلاة</option><option value="n"${aSort === 'n' ? ' selected' : ''}>بالاسم</option></select>
       ${dups.size && !aHidden ? `<button type="button" class="mini ${aDup ? '' : 'r'}" id="f-d">${aDup ? 'رجوع إلى المسجّلين' : 'أسماء متشابهة (' + ar(dups.size) + ')'}</button>` : ''}
       ${nHidden && !aDup ? `<button type="button" class="mini" id="f-h">${aHidden ? 'رجوع إلى المسجّلين' : 'المخفيّون (' + ar(nHidden) + ')'}</button>` : ''}</div>
     ${aDup ? '<p class="muted">لعلّ الابن نفسه سُجّل مرّتين باسمٍ مكتوبٍ بصيغتين. تأكّد من وليّه، ثم أبقِ التسجيل الذي يعلّم منه وأخفِ الآخر (رابط المخفيّ يتوقّف).</p>' : ''}
-    <div class="scroll"><table class="stack"><thead><tr><th>الاسم</th><th>المسجد</th><th>صلّى</th><th>فاتته</th><th>عذر</th><th>الجوال</th><th>الرابط</th><th></th></tr></thead><tbody>
-    ${rows.map(k => `<tr style="${k.active === 'Y' ? '' : 'opacity:.45'}"><td class="nm">${esc(k.name)}<br><small class="muted">${k.g === 'F' ? 'نساء الفجر' : 'رجال الفجر'}${k.age ? ' · ' + ar(k.age) + ' سنة' : ''}</small></td><td data-l="المسجد">${esc(k.place || '—')}</td>
-      <td class="n" data-l="صلّى"><b>${ar(k.p)}</b></td><td class="n" data-l="فاتته">${ar(k.m)}</td><td class="n" data-l="عذر">${ar(k.e)}</td>
-      <td class="n" data-l="الجوال"><a dir="ltr" href="https://wa.me/${esc(k.mobile)}">+${esc(k.mobile)}</a></td>
-      <td data-l="الرابط"><a class="mini" href="https://wa.me/${esc(k.mobile)}?text=${encodeURIComponent('السلام عليكم، هذا رابط صفحة ' + k.name + ' في ' + c.title + '، يعلّم منه صلاة الفجر كل صباح:\n' + BASE + '?k=' + k.token)}">أرسل رابطه لوليّه</a></td>
-      <td class="acts"><button class="mini" data-cp="${esc(k.token)}">نسخ رابطه</button> <button class="mini ${k.active === 'Y' ? 'r' : 'y'}" data-hd="${k.id}" data-act="${k.active}">${k.active === 'Y' ? 'إخفاء' : 'إظهار'}</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">لا أحد بعد</td></tr>'}
-    </tbody></table></div></div>`;
+    <p class="muted" id="f-n">${rows.length > aLim ? 'يظهر ' + ar(aLim) + ' من ' + ar(rows.length) : ar(rows.length) + (rows.length === 1 ? ' مسجّل' : ' مسجّلًا')}${aQ || aG || aPlace ? ' (بحسب البحث)' : ''}</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>الاسم</th><th>المسجد</th><th>صلّى</th><th>فاتته</th><th>عذر</th><th>الجوال</th><th></th></tr></thead><tbody>
+    ${rows.slice(0, aLim).map(k => `<tr style="${k.active === 'Y' ? '' : 'opacity:.45'}"><td class="nm">${esc(k.name)}<br><small class="muted">${k.g === 'F' ? 'نساء الفجر' : 'رجال الفجر'}${k.age ? ' · ' + ar(k.age) + ' سنة' : ''}</small></td><td class="pl" data-l="المسجد">${esc(k.place || '—')}</td>
+      <td class="n st" data-l="صلّى"><b>${ar(k.p)}</b></td><td class="n st" data-l="فاتته">${ar(k.m)}</td><td class="n st" data-l="عذر">${ar(k.e)}</td>
+      <td class="n mb" data-l="الجوال"><a dir="ltr" href="https://wa.me/${esc(k.mobile)}">+${esc(k.mobile)}</a></td>
+      <td class="acts"><a class="mini" href="https://wa.me/${esc(k.mobile)}?text=${encodeURIComponent('السلام عليكم، هذا رابط صفحة ' + k.name + ' في ' + c.title + '، يعلّم منه صلاة الفجر كل صباح:\n' + BASE + '?k=' + k.token)}">أرسل رابطه لوليّه</a> <button class="mini" data-cp="${esc(k.token)}">نسخ رابطه</button> <button class="mini ${k.active === 'Y' ? 'r' : 'y'}" data-hd="${k.id}" data-act="${k.active}">${k.active === 'Y' ? 'إخفاء' : 'إظهار'}</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">لا أحد بعد</td></tr>'}
+    </tbody></table></div>
+    ${rows.length > aLim ? `<button type="button" class="mini y more" id="f-more">اعرض ${ar(Math.min(PAGE, rows.length - aLim))} آخرين (بقي ${ar(rows.length - aLim)})</button>` : ''}</div>
+  <button type="button" class="ftop" id="f-top" hidden>↑ البحث</button>`;
   aMsg = '';
   store.set('fajr_guide_seen_' + CODE, true);
   $('guide').ontoggle = e => { aGuide = e.target.open; };
@@ -583,12 +588,21 @@ function renderAdmin() {
   app.querySelectorAll('[data-mg]').forEach(s => s.onchange = () => { if (s.value) adminCall({ action: 'PLACE_MERGE', place_id: s.dataset.mg, into_id: s.value }); });
   app.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => adminCall({ action: b.dataset.act === 'Y' ? 'KID_HIDE' : 'KID_SHOW', kid_id: b.dataset.hd }));
   app.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(BASE + '?k=' + b.dataset.cp); b.textContent = 'نُسخ ✓'; } catch { prompt('الرابط', BASE + '?k=' + b.dataset.cp); } });
-  const fq = $('f-q'); fq.oninput = () => { aQ = fq.value.trim(); renderAdmin(); const n = $('f-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
-  $('f-g').onchange = e => { aG = e.target.value; renderAdmin(); };
-  $('f-p').onchange = e => { aPlace = e.target.value; renderAdmin(); };
-  $('f-s').onchange = e => { aSort = e.target.value; renderAdmin(); };
-  if ($('f-h')) $('f-h').onclick = () => { aHidden = !aHidden; renderAdmin(); };
-  if ($('f-d')) $('f-d').onclick = () => { aDup = !aDup; renderAdmin(); };
+  const fq = $('f-q'); fq.oninput = () => { aQ = fq.value.trim(); aLim = PAGE; renderAdmin(); const n = $('f-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  $('f-g').onchange = e => { aG = e.target.value; aLim = PAGE; renderAdmin(); };
+  $('f-p').onchange = e => { aPlace = e.target.value; aLim = PAGE; renderAdmin(); };
+  $('f-s').onchange = e => { aSort = e.target.value; aLim = PAGE; renderAdmin(); };
+  if ($('f-h')) $('f-h').onclick = () => { aHidden = !aHidden; aLim = PAGE; renderAdmin(); };
+  if ($('f-d')) $('f-d').onclick = () => { aDup = !aDup; aLim = PAGE; renderAdmin(); };
+  if ($('f-more')) $('f-more').onclick = () => { aLim += PAGE; renderAdmin(); };
+  // ↑ البحث: يظهر حين يُتجاوز مربّع البحث نزولًا، فيعود إليه بلمسة
+  $('f-top').onclick = () => { $('f-q').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  topBtnSync();
+  if (!window.__fajrTop) { window.__fajrTop = true; addEventListener('scroll', topBtnSync, { passive: true }); }
+}
+function topBtnSync() {
+  const b = $('f-top'), q = $('f-q');
+  if (b && q) b.hidden = q.getBoundingClientRect().bottom > 0;
 }
 function csv(rows) {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
