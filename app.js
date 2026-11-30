@@ -310,7 +310,7 @@ function guideHtml(c) {
     <li><b>انشر رابط التسجيل للأولياء</b> في مجموعات واتساب:
       <div class="link">${esc(reg)}</div><button class="mini" id="g-copy" type="button">نسخ رابط التسجيل</button></li>
     <li><b>الوليّ يسجّل طفله مرّةً واحدة</b>، فيصله رابطٌ خاصٌّ بطفله يعلّم منه كل صباح: صلّى، أو فاتته، أو له عذر. يُعلَّم اليوم أو الأمس فقط، والفائتة تُحسب ولا يبدأ العدّ من جديد.</li>
-    <li><b>من ضاع رابطه:</b> ابحث عنه في «المسجّلون» باسمه أو جواله، واضغط «نسخ رابطه» وأرسله لوليّه. ولو أعاد الوليّ التسجيل بالاسم والجوال نفسيهما وصله الرابط نفسه.</li>
+    <li><b>لا حاجة لإرسال الروابط:</b> الوليّ الذي سجّل بنفسه يصله الرابط فورًا، ويُحفظ أطفاله على جواله في «أطفالي». ترسل أنت فقط إن سجّلتَ الطفل نيابةً عن وليّه، أو ضاع الرابط: ابحث عنه في «المسجّلون» واضغط «أرسل رابطه لوليّه» فيفتح واتساب برسالةٍ جاهزة. ولو أعاد الوليّ التسجيل بالاسم والجوال نفسيهما وصله الرابط نفسه.</li>
     <li><b>مساجد أضافها الأولياء:</b> تظهر في «تنتظر الاعتماد». اضغط «اعتماد» إن كان الاسم صحيحًا، أو اختر من «دمج في…» المسجدَ الصحيح إن كان مكرّرًا أو مكتوبًا بإملاءٍ آخر، فيُنقل أطفاله إليه.</li>
     <li><b>المتابعة اليومية:</b> «علّموا اليوم» و«صلّوا فجر اليوم» في أعلى الصفحة، ومخطّط الصلاة يومًا بيوم. ومن قلّت صلاته: رتّب «المسجّلون» بالأكثر صلاة، وتواصل مع وليّه بلمس رقم جواله (يفتح واتساب).</li>
     <li><b>تسجيلٌ خاطئ أو مكرّر:</b> «إخفاء» يُغلق رابطه ويُخرجه من الأعداد، و«إظهار» يعيده كما كان.</li>
@@ -382,11 +382,12 @@ function renderAdmin() {
       <select id="f-g"><option value="">الجميع</option><option value="M"${aG === 'M' ? ' selected' : ''}>رجال الفجر</option><option value="F"${aG === 'F' ? ' selected' : ''}>نساء الفجر</option></select>
       <select id="f-p"><option value="">كل المساجد</option>${approved.concat(pending).map(p => `<option value="${p.id}"${aPlace === String(p.id) ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
       <select id="f-s"><option value="p">الأكثر صلاة</option><option value="n"${aSort === 'n' ? ' selected' : ''}>بالاسم</option></select></div>
-    <div class="scroll"><table class="stack"><thead><tr><th>الاسم</th><th>المسجد</th><th>صلّى</th><th>فاتته</th><th>عذر</th><th>الجوال</th><th></th></tr></thead><tbody>
+    <div class="scroll"><table class="stack"><thead><tr><th>الاسم</th><th>المسجد</th><th>صلّى</th><th>فاتته</th><th>عذر</th><th>الجوال</th><th>الرابط</th><th></th></tr></thead><tbody>
     ${rows.map(k => `<tr style="${k.active === 'Y' ? '' : 'opacity:.45'}"><td class="nm">${esc(k.name)}<br><small class="muted">${k.g === 'F' ? 'نساء الفجر' : 'رجال الفجر'}${k.age ? ' · ' + ar(k.age) + ' سنة' : ''}</small></td><td data-l="المسجد">${esc(k.place || '—')}</td>
       <td class="n" data-l="صلّى"><b>${ar(k.p)}</b></td><td class="n" data-l="فاتته">${ar(k.m)}</td><td class="n" data-l="عذر">${ar(k.e)}</td>
       <td class="n" data-l="الجوال"><a dir="ltr" href="https://wa.me/${esc(k.mobile)}">+${esc(k.mobile)}</a></td>
-      <td class="acts"><button class="mini" data-cp="${esc(k.token)}">نسخ رابطه</button> <button class="mini ${k.active === 'Y' ? 'r' : 'y'}" data-hd="${k.id}" data-act="${k.active}">${k.active === 'Y' ? 'إخفاء' : 'إظهار'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">لا أحد بعد</td></tr>'}
+      <td data-l="الرابط"><a class="mini" href="https://wa.me/${esc(k.mobile)}?text=${encodeURIComponent('السلام عليكم، هذا رابط صفحة ' + k.name + ' في ' + c.title + '، يعلّم منه صلاة الفجر كل صباح:\n' + BASE + '?k=' + k.token)}">أرسل رابطه لوليّه</a></td>
+      <td class="acts"><button class="mini" data-cp="${esc(k.token)}">نسخ رابطه</button> <button class="mini ${k.active === 'Y' ? 'r' : 'y'}" data-hd="${k.id}" data-act="${k.active}">${k.active === 'Y' ? 'إخفاء' : 'إظهار'}</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">لا أحد بعد</td></tr>'}
     </tbody></table></div></div>`;
   aMsg = '';
   store.set('fajr_guide_seen_' + CODE, true);
