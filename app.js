@@ -1,0 +1,396 @@
+// 🌅 رجال الفجر ونساء الفجر — صفحةٌ واحدة: التسجيل (?c=) · صفحة الطفل (?k=) · المدير (?admin)
+{
+const API = 'https://g0a3378e3bd0d3a-dbcpc2023.adb.me-abudhabi-1.oraclecloudapps.com/ords/cpcws/qmc/fajr/';
+const DEF_CODE = 'amerat';
+const $ = id => document.getElementById(id);
+const app = $('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ar = n => Number(n).toLocaleString('ar-EG');
+const qs = new URLSearchParams(location.search);
+const CODE = (qs.get('c') || DEF_CODE).toLowerCase().replace(/[^a-z0-9_-]/g, '');
+const BASE = location.origin + location.pathname;
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+async function api(path, body) {
+  let r;
+  try {
+    r = await fetch(API + path, body
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+      : { cache: 'no-store' });
+  } catch { throw new Error('تعذّر الاتصال بالخادم — تأكّد من الإنترنت ثم أعد المحاولة'); }
+  let j;
+  try { j = await r.json(); } catch { throw new Error('ردٌّ غير متوقّع من الخادم (' + r.status + ')'); }
+  if (j.status !== 'success') throw new Error(j.message || 'حدث خطأ');
+  return j;
+}
+
+// التواريخ: يوم الحملة رقم i من تاريخ البداية، بلا انزياح المنطقة الزمنية
+function dayDate(start, i) {
+  const [y, m, d] = start.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + i - 1, 12));
+}
+const fmtG = new Intl.DateTimeFormat('ar', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+let fmtH;
+try { fmtH = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch { fmtH = null; }
+const hijri = dt => { try { return fmtH ? fmtH.format(dt) : ''; } catch { return ''; } };
+
+function shortName(full) {
+  const w = String(full || '').trim().split(/\s+/);
+  return ['عبد', 'أبو', 'ابو', 'أم', 'ام'].includes(w[0]) && w[1] ? w[0] + ' ' + w[1] : w[0];
+}
+
+/* ───────────────────────── صفحة الطفل ───────────────────────── */
+const PRAISE = [
+  [['أحسنت يا بطل!', 'أحسنتِ يا بطلة!'], ['خانةٌ ذهبيةٌ جديدة في دائرتك', 'خانةٌ ذهبيةٌ جديدة في دائرتكِ']],
+  [['ما شاء الله عليك!', 'ما شاء الله عليكِ!'], ['بارك الله فيك وفي والديك', 'بارك الله فيكِ وفي والديكِ']],
+  [['الله يحفظك', 'الله يحفظكِ'], ['«من صلّى الصبح فهو في ذمّة الله» رواه مسلم', '«من صلّى الصبح فهو في ذمّة الله» رواه مسلم']],
+  [['أنت من رجال الفجر حقًّا', 'أنتِ من نساء الفجر حقًّا'], ['استمرّ، والدائرة تكتمل بك', 'استمرّي، والدائرة تكتمل بكِ']],
+  [['نورٌ على نور', 'نورٌ على نور'], ['«بشّر المشّائين في الظُّلَم إلى المساجد بالنور التامّ يوم القيامة»', '«ركعتا الفجر خيرٌ من الدنيا وما فيها» رواه مسلم']],
+  [['فرحنا بك اليوم', 'فرحنا بكِ اليوم'], ['قمتَ والناس نيام، ما أجملك!', 'قمتِ والناس نيام، ما أجملكِ!']]
+];
+const COMFORT = [
+  [['لا بأس عليك', 'لا بأس عليكِ'], ['أكمل، وغدًا فجرٌ جديد بإذن الله', 'أكملي، وغدًا فجرٌ جديد بإذن الله']],
+  [['لا تحزن', 'لا تحزني'], ['العدّ مستمرّ، والمهمّ أن تكمل الطريق', 'العدّ مستمرّ، والمهمّ أن تكملي الطريق']],
+  [['لا بأس، كلّنا نتعب أحيانًا', 'لا بأس، كلّنا نتعب أحيانًا'], ['اضبط منبّهك الليلة ونَم مبكّرًا', 'اضبطي منبّهكِ الليلة ونامي مبكّرًا']],
+  [['ما زال الطريق أمامك', 'ما زال الطريق أمامكِ'], ['غدًا تضيء خانتك الذهبية إن شاء الله', 'غدًا تضيء خانتكِ الذهبية إن شاء الله']]
+];
+const EXCUSE = [['عذرك مقبول بإذن الله', 'عذركِ مقبول بإذن الله'], ['حفظك الله، وغدًا نلتقي مع الفجر', 'حفظكِ الله، وغدًا نلتقي مع الفجر']];
+
+let K = null, kBusy = false, kExcuse = null, kErr = '';
+
+async function kidPage(token) {
+  try { K = await api('k/' + encodeURIComponent(token)); kErr = ''; }
+  catch (e) { app.innerHTML = `<div class="card"><h2>تعذّر فتح الصفحة</h2><p>${esc(e.message)}</p><a class="btn dark" href="${esc(BASE)}">صفحة التسجيل</a></div>`; return; }
+  // يُحفظ في «أطفالي» على هذا الجهاز
+  const mine = store.get('fajr_kids', []);
+  if (!mine.some(x => x.t === token)) { mine.push({ t: token, n: K.kid.name, g: K.kid.gender }); store.set('fajr_kids', mine); }
+  renderKid(token);
+}
+
+function kidModel() {
+  const c = K.campaign, N = c.days, T = c.today, G = c.grace;
+  const m = {}; (K.days || []).forEach(d => m[d.d] = d);
+  const st = i => m[i] ? m[i].s : (i < T - G ? 'L' : (i < T ? 'O' : (i === T ? 'T' : '')));
+  let p = 0, miss = 0, e = 0;
+  for (let i = 1; i <= Math.min(T, N); i++) { const s = st(i); if (s === 'P') p++; else if (s === 'M' || s === 'L') miss++; else if (s === 'E') e++; }
+  return { c, N, T, G, m, st, p, miss, e };
+}
+
+function ringSvg(M) {
+  const seg = 360 / M.N, gap = Math.min(1.6, seg * .2);
+  const pt = (r, a) => [150 + r * Math.sin(a * Math.PI / 180), 150 - r * Math.cos(a * Math.PI / 180)];
+  const arc = (r, a0, a1) => { const [x0, y0] = pt(r, a0), [x1, y1] = pt(r, a1); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 0 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+  let s = '<svg viewBox="0 0 300 300" aria-hidden="true">';
+  for (let i = 1; i <= M.N; i++) {
+    const a0 = -((i - 1) * seg + gap / 2), a1 = -(i * seg - gap / 2);
+    const v = M.st(i);
+    let col = 'rgba(255,255,255,.16)', w = 16, cls = '';
+    if (v === 'P') { col = '#f5c04a'; w = 20; }
+    else if (v === 'M' || v === 'L') { col = 'rgba(226,122,98,.75)'; w = 10; }
+    else if (v === 'E') { col = 'rgba(185,165,240,.85)'; w = 12; }
+    else if (v === 'O') { col = 'rgba(245,192,74,.45)'; cls = ' class="pulse"'; }
+    else if (v === 'T') { cls = ' class="pulse"'; col = 'rgba(255,255,255,.35)'; }
+    s += `<path d="${arc(128, a0, a1)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"${cls}/>`;
+    if (v === 'T' || (i === M.T && v)) s += `<path d="${arc(128, a0, a1)}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/>`;
+  }
+  for (let k = 0; k < 4; k++) {
+    const i = Math.round(k * M.N / 4) + 1, a = -((i - 1) * seg + seg / 2), [x, y] = pt(104, a);
+    s += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.55)">${ar(i)}</text>`;
+  }
+  return s + '</svg>';
+}
+
+function renderKid(token) {
+  const M = kidModel(), F = K.kid.gender === 'F', w = (a, b) => F ? b : a;
+  const nm = shortName(K.kid.name);
+  $('dawn').style.opacity = (M.p / M.N).toFixed(2);
+  const started = M.T >= 1, done = M.T > M.N;
+  const todayDt = dayDate(M.c.start, Math.max(1, Math.min(M.T, M.N)));
+  let dayTxt = done ? 'اكتملت الأيام' : started ? `اليوم ${ar(M.T)} من ${ar(M.N)}` : 'لم تبدأ بعد';
+  let h = `<div class="top"><span>${esc(M.c.title)}</span><span>${started && !done ? esc(hijri(todayDt)) : ''}</span></div>
+  <div class="who">${esc(K.kid.name)}</div>
+  <div class="meta">${esc(K.kid.place || (F ? 'تصلّي في بيتها' : ''))}${K.kid.place_pending === 'Y' ? ' · ينتظر اعتماد المسجد' : ''}${K.kid.city ? ' · ' + esc(K.kid.city) : ''}</div>
+  <div class="ring">${ringSvg(M)}<div class="mid"><div class="big">${ar(M.p)}</div><div class="of">صلاةَ فجرٍ من ${ar(M.N)}</div><div class="day">${dayTxt}</div></div></div>
+  <div class="row3"><div><b>${ar(M.p)}</b><span>${w('صلّاها', 'صلّتها')}</span></div><div><b>${ar(M.miss)}</b><span>${w('فاتته', 'فاتتها')}</span></div><div><b>${ar(done ? 0 : Math.max(0, M.N - Math.max(M.T, 0)))}</b><span>يومًا بقيت</span></div></div>`;
+
+  if (!started) {
+    const s = dayDate(M.c.start, 1), left = 1 - M.T;
+    h += `<div class="cheer soft"><b>تبدأ المبادرة فجر ${esc(fmtG.format(s))}</b><span>${esc(hijri(s))}${left > 0 ? ' · بعد ' + (left === 1 ? 'يومٍ واحد' : left === 2 ? 'يومين' : ar(left) + ' أيام') : ''}</span></div>
+    <p class="note">${w('نَم مبكّرًا، واضبط منبّهك', 'نامي مبكّرًا، واضبطي منبّهكِ')} — وفي صباح كل يومٍ ${w('علِّم', 'علِّمي')} صلاتك هنا</p>`;
+  } else if (done) {
+    const full = M.p === M.N;
+    h += `<div class="cheer ${full ? 'yes' : 'soft'}"><b>${full ? w('أتممتَ الأربعين كاملة!', 'أتممتِ الأربعين كاملة!') : w('أتممتَ رحلة الأربعين', 'أتممتِ رحلة الأربعين')}</b><span>${w('صلّيتَ', 'صلّيتِ')} ${ar(M.p)} فجرًا من ${ar(M.N)} — ما شاء الله تبارك الله</span></div>
+    <p class="note">التكريم في الحفل الختاميّ الذي تعلنه إدارة المبادرة</p>`;
+  } else {
+    // أيّامٌ سابقة ما زالت في المهلة
+    for (let i = Math.max(1, M.T - M.G); i < M.T; i++) {
+      if (M.st(i) !== 'O') continue;
+      const lbl = i === M.T - 1 ? 'أمس' : fmtG.format(dayDate(M.c.start, i));
+      h += `<div class="late">فجر ${esc(lbl)} لم يُعلَّم بعد
+        <div class="acts"><button class="y" data-mk="${i}:P">${w('صلّيتُه', 'صلّيتُه')}</button><button class="n" data-mk="${i}:M">فاتني</button><button class="n" data-ex="${i}">لي عذر</button></div></div>`;
+    }
+    const tv = M.st(M.T);
+    if (kExcuse) {
+      h += `<div class="excuse"><b>العذر لفجر ${kExcuse === M.T ? 'اليوم' : esc(fmtG.format(dayDate(M.c.start, kExcuse)))}</b>
+        <textarea id="exnote" maxlength="300" placeholder="مثل: مرض، سفر…"></textarea>
+        <button class="btn go" id="exsave" style="margin-top:8px">حفظ العذر</button><button class="btn ghost" id="excancel">إلغاء</button></div>`;
+    } else if (tv === 'T') {
+      h += `<button class="btn go" data-mk="${M.T}:P">${w('صلّيتُ الفجر في المسجد', 'صلّيتُ الفجر في وقتها')}</button>
+        <button class="btn ghost" data-mk="${M.T}:M">فاتتني اليوم</button>
+        <button class="btn ghost" data-ex="${M.T}">لي عذر</button>
+        <div class="note">${M.G > 0 ? 'إن نسيتَ التعليم اليوم فلك أن تعلّمه غدًا' : 'علِّم صلاتك اليوم قبل منتصف الليل'}</div>`;
+    } else {
+      let t1, t2;
+      const mile = { 10: ['عشر صلوات! ما شاء الله', w('قطعتَ ربع الطريق، أحسنت', 'قطعتِ ربع الطريق، أحسنتِ')], 20: ['نصف الأربعين!', w('ما شاء الله عليك، أنت قدوةٌ لأصحابك', 'ما شاء الله عليكِ، أنتِ قدوةٌ لصاحباتكِ')], 30: ['ثلاثون فجرًا!', w('بقي القليل يا بطل، لا تتوقّف', 'بقي القليل يا بطلة، لا تتوقّفي')] }[M.p];
+      if (tv === 'P' && mile) [t1, t2] = mile;
+      else if (tv === 'P') { const x = PRAISE[M.T % PRAISE.length]; t1 = w(...x[0]); t2 = w(...x[1]); }
+      else if (tv === 'E') { t1 = w(...EXCUSE[0]); t2 = w(...EXCUSE[1]); }
+      else { const x = COMFORT[M.T % COMFORT.length]; t1 = w(...x[0]); t2 = w(...x[1]); }
+      if (tv === 'P' && !mile && M.T % 3 === 0) t1 = t1.replace(/!$/, '') + ' يا ' + nm + '!';
+      h += `<div class="cheer ${tv === 'P' ? 'yes' : tv === 'E' ? 'exc' : 'soft'}"><b>${esc(t1)}</b><span>${esc(t2)}</span></div>
+        <button class="btn ghost" data-mk="${M.T}:C">تصحيح تعليم اليوم</button>`;
+    }
+  }
+  if (kErr) h += `<p class="err" style="color:#ffd2c6;text-align:center">${esc(kErr)}</p>`;
+  h += `<div class="legend"><span><i style="background:#f5c04a"></i>صلّى</span><span><i style="background:#e27a62"></i>فاتته</span><span><i style="background:#b9a5f0"></i>عذر</span></div>
+    <div class="foot">${esc(M.c.org || '')}<br><a href="${esc(BASE)}?c=${esc(M.c.code)}">أطفالي · تسجيل طفلٍ آخر</a></div>`;
+  app.innerHTML = h;
+
+  app.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { const [d, s] = b.dataset.mk.split(':'); mark(token, +d, s, null); });
+  app.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { kExcuse = +b.dataset.ex; renderKid(token); $('exnote')?.focus(); });
+  if ($('excancel')) $('excancel').onclick = () => { kExcuse = null; renderKid(token); };
+  if ($('exsave')) $('exsave').onclick = () => { const n = $('exnote').value.trim(); if (n.length < 2) { $('exnote').focus(); return; } mark(token, kExcuse, 'E', n); };
+}
+
+async function mark(token, day, state, note) {
+  if (kBusy) return;
+  kBusy = true;
+  app.querySelectorAll('button').forEach(b => b.disabled = true);
+  try { K = await api('k/' + encodeURIComponent(token) + '/mark', { day, state, note }); kErr = ''; kExcuse = null; }
+  catch (e) { kErr = e.message; }
+  kBusy = false;
+  renderKid(token);
+}
+
+/* ───────────────────────── التسجيل ───────────────────────── */
+let C = null;
+const f = Object.assign({ name: '', g: 'M', age: '', city: '', place: null, q: '', dial: '', mobile: '' }, store.get('fajr_last', {}));
+f.name = ''; f.age = ''; f.q = '';
+
+async function regPage() {
+  try { C = await api('c/' + CODE); }
+  catch (e) { app.innerHTML = `<div class="card"><h2>تعذّر فتح الصفحة</h2><p>${esc(e.message)}</p></div>`; return; }
+  if (!f.dial) f.dial = (C.dials.find(d => d.iso === C.campaign.country) || {}).dial || '968';
+  if (!f.city) f.city = C.campaign.city || '';
+  const mine = store.get('fajr_kids', []);
+  if (mine.length && !qs.has('new')) return homeList(mine);
+  renderReg();
+}
+
+function head() {
+  const c = C.campaign, s = dayDate(c.start, 1);
+  return `<h1>${esc(c.title)}</h1><div class="org">${esc(c.org || '')}</div>
+  <p class="meta" style="margin:8px 0 0">أربعون فجرًا متتالية تبدأ فجر ${esc(fmtG.format(s))} (${esc(hijri(s))})</p>`;
+}
+
+function homeList(mine) {
+  app.innerHTML = `${head()}<div class="card"><h2>أطفالي</h2><p class="muted">المسجّلون من هذا الجوال — اضغط الاسم لفتح صفحته</p>
+    <div class="kids">${mine.map(k => `<a href="${esc(BASE)}?k=${esc(k.t)}"><span>${esc(k.n)}</span><span>‹</span></a>`).join('')}</div>
+    <a class="btn dark" style="margin-top:14px" href="${esc(BASE)}?c=${esc(CODE)}&new=1">سجّل طفلًا آخر</a></div>`;
+}
+
+function citiesOf() {
+  const set = new Set(C.places.filter(p => p.country === C.campaign.country).map(p => p.city));
+  if (C.campaign.city) set.add(C.campaign.city);
+  return [...set].sort((a, b) => a.localeCompare(b, 'ar'));
+}
+
+function renderReg(msg) {
+  const c = C.campaign;
+  if (c.reg_open !== 'Y' || c.today > c.days) {
+    app.innerHTML = `${head()}<div class="card"><h2>التسجيل مغلق</h2><p>راجع إدارة المبادرة.</p></div>`;
+    return;
+  }
+  const late = c.today > 1 ? `<p class="muted">المبادرة بدأت؛ ما فات قبل التسجيل يُحسب من الأربعين.</p>` : '';
+  app.innerHTML = `${head()}<form class="card" id="rf" novalidate>
+    <h2>تسجيل طفل</h2><p class="muted" style="margin:0">يملؤه وليّ الأمر مرّةً واحدة، ثم يصله رابط صفحة طفله</p>${late}
+    <label for="r-name">اسم الطفل ثلاثيًّا</label><input id="r-name" autocomplete="off" value="${esc(f.name)}" placeholder="مثل: يوسف أحمد محمود">
+    <label>المبادرة</label><div class="seg"><button type="button" id="g-M" aria-pressed="${f.g === 'M'}">رجال الفجر</button><button type="button" id="g-F" aria-pressed="${f.g === 'F'}">نساء الفجر</button></div>
+    <label for="r-age">العمر <small>(اختياري)</small></label><input id="r-age" inputmode="numeric" value="${esc(f.age)}" placeholder="بالسنوات" style="max-width:140px">
+    <label for="r-city">المدينة أو الولاية</label><input id="r-city" list="cities" value="${esc(f.city)}" autocomplete="off"><datalist id="cities">${citiesOf().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    <label for="r-q">المسجد ${f.g === 'F' ? '<small>(اختياري — نساء الفجر يصلّين في البيت)</small>' : ''}</label><div id="placebox"></div>
+    <label for="r-mobile">جوال وليّ الأمر</label>
+    <div class="phone"><select id="r-dial" aria-label="مفتاح الدولة">${C.dials.map(d => `<option value="${esc(d.dial)}"${d.dial === f.dial ? ' selected' : ''}>+${esc(d.dial)} ${esc(d.name)}</option>`).join('')}</select>
+    <input id="r-mobile" inputmode="tel" autocomplete="tel" value="${esc(f.mobile)}" placeholder="9xxxxxxx"></div>
+    <button class="btn dark" id="r-go" type="submit" style="margin-top:18px">سجّل</button>
+    <p class="err" id="r-err" ${msg ? '' : 'hidden'}>${esc(msg || '')}</p></form>`;
+  const keep = () => { f.name = $('r-name').value; f.age = $('r-age').value; f.city = $('r-city').value.trim(); f.dial = $('r-dial').value; f.mobile = $('r-mobile').value; };
+  ['M', 'F'].forEach(g => $('g-' + g).onclick = () => { keep(); f.g = g; renderReg(); });
+  $('r-city').oninput = () => { keep(); renderPlaces(); };
+  $('rf').onsubmit = e => { e.preventDefault(); keep(); submitReg(); };
+  renderPlaces();
+}
+
+function renderPlaces() {
+  const box = $('placebox');
+  if (f.place) {
+    box.innerHTML = `<span class="chip">${esc(f.place.name)}${f.place.id ? '' : ' <small>(جديد، ينتظر الاعتماد)</small>'} <button type="button" id="p-chg">تغيير</button></span>`;
+    $('p-chg').onclick = () => { f.place = null; renderPlaces(); $('r-q')?.focus(); };
+    return;
+  }
+  const city = (f.city || '').trim(), q = (f.q || '').trim();
+  let pool = C.places.filter(p => p.country === C.campaign.country);
+  const inCity = pool.filter(p => p.city === city);
+  if (inCity.length) pool = inCity;
+  const hits = pool.filter(p => !q || p.name.includes(q)).slice(0, 40);
+  box.innerHTML = `<input id="r-q" autocomplete="off" value="${esc(f.q)}" placeholder="ابحث باسم المسجد">
+    <div class="list">${hits.map(p => `<button type="button" data-p="${p.id}">${esc(p.name)}${p.city !== city ? ' <small style="color:#5f5880">· ' + esc(p.city) + '</small>' : ''}</button>`).join('') || '<div class="none">لا مساجد مسجّلة بعد في هذه المدينة</div>'}
+    <button type="button" class="add" id="p-add">مسجدٌ آخر غير موجود${q ? ': «' + esc(q) + '»' : ' — اكتب اسمه في البحث ثم اضغط هنا'}</button></div>`;
+  const qi = $('r-q');
+  qi.oninput = () => { f.q = qi.value; renderPlaces(); const n = $('r-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = C.places.find(x => String(x.id) === b.dataset.p); f.place = { id: p.id, name: p.name }; if (!f.city) f.city = p.city; renderPlaces(); });
+  $('p-add').onclick = () => { const n = (f.q || '').trim(); if (n.length < 3) { qi.focus(); return; } f.place = { id: null, name: n }; renderPlaces(); };
+}
+
+let regBusy = false;
+async function submitReg() {
+  if (regBusy) return;
+  const err = m => { const e = $('r-err'); e.textContent = m; e.hidden = false; };
+  if (f.name.trim().split(/\s+/).length < 3) return err('اكتب اسم الطفل ثلاثيًّا على الأقل');
+  if (f.city.length < 2) return err('اكتب المدينة أو الولاية');
+  if (!f.place && f.g === 'M') return err('اختر المسجد، أو اكتب اسمه في البحث واضغط «مسجدٌ آخر»');
+  if (f.mobile.replace(/\D/g, '').length < 6) return err('اكتب جوال وليّ الأمر');
+  regBusy = true; $('r-go').disabled = true; $('r-go').textContent = 'جارٍ التسجيل…';
+  try {
+    const j = await api('c/' + CODE + '/register', {
+      name: f.name, gender: f.g, age: f.age, country: C.campaign.country, city: f.city,
+      place_id: f.place && f.place.id ? String(f.place.id) : '', place_name: f.place && !f.place.id ? f.place.name : '',
+      dial: f.dial, mobile: f.mobile
+    });
+    const token = j.message, name = f.name.trim().replace(/\s+/g, ' ');
+    const mine = store.get('fajr_kids', []);
+    if (!mine.some(x => x.t === token)) mine.push({ t: token, n: name, g: f.g });
+    store.set('fajr_kids', mine);
+    store.set('fajr_last', { g: f.g, city: f.city, place: f.place && f.place.id ? f.place : null, dial: f.dial, mobile: f.mobile });
+    regDone(token, name);
+  } catch (e) { err(e.message); }
+  regBusy = false;
+  if ($('r-go')) { $('r-go').disabled = false; $('r-go').textContent = 'سجّل'; }
+}
+
+function regDone(token, name) {
+  const url = BASE + '?k=' + token;
+  const wa = 'https://wa.me/?text=' + encodeURIComponent('صفحة ' + name + ' في ' + C.campaign.title + ':\n' + url);
+  app.innerHTML = `${head()}<div class="card"><h2>تمّ التسجيل</h2>
+    <div class="ok">سُجِّل <b>${esc(name)}</b> في ${f.g === 'F' ? 'نساء الفجر' : 'رجال الفجر'}.</div>
+    <p>هذا رابط صفحته الخاصّة. احفظه، فبه يعلّم صلاته كل صباح:</p>
+    <div class="link">${esc(url)}</div>
+    <a class="btn go" href="${esc(url)}">افتح صفحة ${esc(shortName(name))}</a>
+    <button class="btn light" id="d-copy">نسخ الرابط</button>
+    <a class="btn light" href="${esc(wa)}">أرسله لنفسي على واتساب</a>
+    <a class="btn dark" href="${esc(BASE)}?c=${esc(CODE)}&new=1">سجّل طفلًا آخر</a>
+    <p class="muted" style="margin-top:12px">في صفحة الطفل: من قائمة المتصفّح اختر «إضافة إلى الشاشة الرئيسية» فتصير كالتطبيق.</p></div>`;
+  $('d-copy').onclick = async e => { try { await navigator.clipboard.writeText(url); e.target.textContent = 'نُسخ ✓'; } catch { e.target.textContent = 'انسخه من الإطار أعلاه'; } };
+}
+
+/* ───────────────────────── المدير ───────────────────────── */
+let A = null, aKey = store.get('fajr_admin_' + CODE, ''), aQ = '', aG = '', aPlace = '', aSort = 'p', aThr = null, aMsg = '';
+
+async function adminPage() {
+  document.querySelector('main').classList.add('wide');
+  if (!aKey) return adminLogin();
+  await adminCall({});
+}
+function adminLogin(msg) {
+  app.innerHTML = `<form class="card" id="af"><h2>إدارة المبادرة</h2><label for="a-key">مفتاح المدير</label><input id="a-key" autocomplete="off" dir="ltr">
+    <button class="btn dark" style="margin-top:14px">دخول</button>${msg ? `<p class="err">${esc(msg)}</p>` : ''}</form>`;
+  $('af').onsubmit = e => { e.preventDefault(); aKey = $('a-key').value.trim().toLowerCase(); adminCall({}); };
+}
+async function adminCall(extra) {
+  try {
+    A = await api('admin/' + CODE, Object.assign({ key: aKey, action: '' }, extra));
+    store.set('fajr_admin_' + CODE, aKey);
+    if (aThr === null) aThr = A.campaign.days;
+    renderAdmin();
+  } catch (e) {
+    if (/مفتاح/.test(e.message)) { store.set('fajr_admin_' + CODE, ''); aKey = ''; return adminLogin(e.message); }
+    aMsg = e.message; if (A) renderAdmin(); else adminLogin(e.message);
+  }
+}
+function renderAdmin() {
+  const c = A.campaign, N = c.days, T = Math.min(Math.max(c.today, 0), N);
+  const kids = A.kids.filter(k => k.active === 'Y');
+  const m = kids.filter(k => k.g === 'M').length;
+  const todayRow = A.daily.find(d => d.d === c.today) || { p: 0, m: 0, e: 0 };
+  const marked = todayRow.p + todayRow.m + todayRow.e;
+  const elig = kids.filter(k => k.p >= aThr).length;
+  const approved = A.places.filter(p => p.status === 'A'), pending = A.places.filter(p => p.status === 'P');
+  let rows = A.kids.filter(k => (!aQ || k.name.includes(aQ) || String(k.mobile).includes(aQ)) && (!aG || k.g === aG) && (!aPlace || String(k.place_id) === aPlace));
+  rows.sort(aSort === 'p' ? (a, b) => b.p - a.p || a.name.localeCompare(b.name, 'ar') : (a, b) => a.name.localeCompare(b.name, 'ar'));
+  const days = []; for (let i = 1; i <= T; i++) days.push(A.daily.find(d => d.d === i) || { d: i, p: 0 });
+  const mx = Math.max(1, kids.length);
+  app.innerHTML = `<h1>${esc(c.title)}</h1><div class="org">${esc(c.org || '')} · البداية ${esc(c.start)} · ${c.today < 1 ? 'لم تبدأ' : c.today > N ? 'انتهت' : 'اليوم ' + ar(c.today) + ' من ' + ar(N)}</div>
+  ${aMsg ? `<p class="err" style="color:#ffd2c6">${esc(aMsg)}</p>` : ''}
+  <div class="card">
+    <div class="kpis"><div><b>${ar(kids.length)}</b><span>مسجّلون</span></div><div><b>${ar(m)} · ${ar(kids.length - m)}</b><span>رجال · نساء الفجر</span></div>
+    <div><b>${ar(marked)}</b><span>علّموا اليوم</span></div><div><b>${ar(todayRow.p)}</b><span>صلّوا فجر اليوم</span></div></div>
+    <div class="grid2" style="margin-top:14px">
+      <div><b>مستحقّو التكريم</b><label for="thr" style="margin:6px 0">من صلّى <b>${ar(aThr)}</b> فجرًا فأكثر: <b>${ar(elig)}</b> ${elig === 1 ? 'طفل' : 'طفلًا'}</label>
+        <input type="range" id="thr" min="${Math.max(1, N - 15)}" max="${N}" value="${aThr}" style="padding:0;border:0;accent-color:#7d5aa8">
+        <div class="tools"><button class="mini" id="a-csv">تنزيل الكشف (CSV)</button>
+        <button class="mini ${c.reg_open === 'Y' ? 'r' : 'y'}" id="a-reg">${c.reg_open === 'Y' ? 'إغلاق التسجيل' : 'فتح التسجيل'}</button></div></div>
+      <div><b>الصلاة يومًا بيوم</b> <span class="muted">(من ${ar(kids.length)})</span>
+        <div class="bars">${days.map(d => `<div class="${d.d === c.today ? 't' : ''}" style="height:${(d.p / mx * 100).toFixed(1)}%" title="اليوم ${d.d}: ${d.p}"></div>`).join('') || '<span class="muted">لم تبدأ بعد</span>'}</div></div>
+    </div>
+  </div>
+  <div class="card"><h2>المساجد</h2>
+    ${pending.length ? `<p class="muted">أضافها الأولياء وتنتظر الاعتماد (${ar(pending.length)}):</p>` + pending.map(p => `<div class="pend"><span>${esc(p.name)} <small class="muted">· ${esc(p.city)} · ${ar(p.kids)}</small></span>
+      <span class="a"><button class="mini y" data-ap="${p.id}">اعتماد</button><select data-mg="${p.id}"><option value="">دمج في…</option>${approved.map(x => `<option value="${x.id}">${esc(x.name)} · ${esc(x.city)}</option>`).join('')}</select></span></div>`).join('') : '<p class="muted">لا مساجد تنتظر الاعتماد.</p>'}
+    <form id="a-add" class="tools"><input id="a-city" placeholder="المدينة" value="${esc(c.city || '')}"><input id="a-pname" placeholder="اسم المسجد"><button class="mini y">إضافة مسجد معتمد</button></form>
+    <p class="muted">المعتمدة: ${ar(approved.length)} — ${approved.map(p => esc(p.name) + ' (' + ar(p.kids) + ')').join('، ') || 'لا شيء بعد'}</p></div>
+  <div class="card"><h2>المسجّلون</h2>
+    <div class="tools"><input id="f-q" placeholder="بحث بالاسم أو الجوال" value="${esc(aQ)}">
+      <select id="f-g"><option value="">الجميع</option><option value="M"${aG === 'M' ? ' selected' : ''}>رجال الفجر</option><option value="F"${aG === 'F' ? ' selected' : ''}>نساء الفجر</option></select>
+      <select id="f-p"><option value="">كل المساجد</option>${approved.concat(pending).map(p => `<option value="${p.id}"${aPlace === String(p.id) ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      <select id="f-s"><option value="p">الأكثر صلاة</option><option value="n"${aSort === 'n' ? ' selected' : ''}>بالاسم</option></select></div>
+    <div class="scroll"><table><thead><tr><th>الاسم</th><th>المسجد</th><th>صلّى</th><th>فاتته</th><th>عذر</th><th>الجوال</th><th></th></tr></thead><tbody>
+    ${rows.map(k => `<tr style="${k.active === 'Y' ? '' : 'opacity:.45'}"><td>${esc(k.name)}<br><small class="muted">${k.g === 'F' ? 'نساء الفجر' : 'رجال الفجر'}${k.age ? ' · ' + ar(k.age) + ' سنة' : ''}</small></td><td>${esc(k.place || '—')}</td>
+      <td class="n"><b>${ar(k.p)}</b></td><td class="n">${ar(k.m)}</td><td class="n">${ar(k.e)}</td>
+      <td class="n" dir="ltr"><a href="https://wa.me/${esc(k.mobile)}">+${esc(k.mobile)}</a></td>
+      <td><button class="mini" data-cp="${esc(k.token)}">نسخ رابطه</button> <button class="mini ${k.active === 'Y' ? 'r' : 'y'}" data-hd="${k.id}" data-act="${k.active}">${k.active === 'Y' ? 'إخفاء' : 'إظهار'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">لا أحد بعد</td></tr>'}
+    </tbody></table></div></div>`;
+  aMsg = '';
+  $('thr').oninput = e => { aThr = +e.target.value; renderAdmin(); $('thr').focus(); };
+  $('a-reg').onclick = () => adminCall({ action: 'REG_OPEN', value: c.reg_open === 'Y' ? 'N' : 'Y' });
+  $('a-csv').onclick = () => csv(rows);
+  $('a-add').onsubmit = e => { e.preventDefault(); const n = $('a-pname').value.trim(), cy = $('a-city').value.trim(); if (n.length < 3 || cy.length < 2) return; adminCall({ action: 'PLACE_ADD', name: n, city: cy }); };
+  app.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => adminCall({ action: 'PLACE_APPROVE', place_id: b.dataset.ap }));
+  app.querySelectorAll('[data-mg]').forEach(s => s.onchange = () => { if (s.value) adminCall({ action: 'PLACE_MERGE', place_id: s.dataset.mg, into_id: s.value }); });
+  app.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => adminCall({ action: b.dataset.act === 'Y' ? 'KID_HIDE' : 'KID_SHOW', kid_id: b.dataset.hd }));
+  app.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(BASE + '?k=' + b.dataset.cp); b.textContent = 'نُسخ ✓'; } catch { prompt('الرابط', BASE + '?k=' + b.dataset.cp); } });
+  const fq = $('f-q'); fq.oninput = () => { aQ = fq.value.trim(); renderAdmin(); const n = $('f-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  $('f-g').onchange = e => { aG = e.target.value; renderAdmin(); };
+  $('f-p').onchange = e => { aPlace = e.target.value; renderAdmin(); };
+  $('f-s').onchange = e => { aSort = e.target.value; renderAdmin(); };
+}
+function csv(rows) {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lines = [['الاسم', 'المبادرة', 'العمر', 'المدينة', 'المسجد', 'صلّى', 'فاتته', 'عذر', 'الجوال', 'الرابط'].map(q).join(',')]
+    .concat(rows.map(k => [k.name, k.g === 'F' ? 'نساء الفجر' : 'رجال الفجر', k.age, k.city, k.place, k.p, k.m, k.e, '+' + k.mobile, BASE + '?k=' + k.token].map(q).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'fajr-' + CODE + '.csv';
+  a.click();
+}
+
+/* ───────────────────────── التوجيه ───────────────────────── */
+if (qs.get('k')) kidPage(qs.get('k').trim().toLowerCase());
+else if (qs.has('admin')) adminPage();
+else regPage();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
