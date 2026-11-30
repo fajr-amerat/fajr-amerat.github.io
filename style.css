@@ -83,8 +83,7 @@ input.bad{border-color:#c2452b;outline:2px solid rgba(194,69,43,.25)}
 .kids a{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:8px;color:var(--ink);text-decoration:none;font-weight:500}
 .who{font:700 24px/1.2 "Reem Kufi",sans-serif;margin:8px 0 2px}
 .meta{font-size:14px;opacity:.85}
-.rn-open{margin:-2px 0 2px}
-.linkbtn{background:none;border:0;padding:2px 0;color:var(--lav);font:500 13px "IBM Plex Sans Arabic",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.linkbtn{background:none;border:0;padding:0;color:var(--lav);font:500 13px "IBM Plex Sans Arabic",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .rename{background:rgba(255,255,255,.1);border-radius:16px;padding:12px;margin:8px 0;text-align:start}
 .rename label{font-size:13px;opacity:.9}
 .rename input{margin-top:6px;color:var(--ink)}
@@ -93,6 +92,10 @@ input.bad{border-color:#c2452b;outline:2px solid rgba(194,69,43,.25)}
 .rn-acts .btn{margin:0}
 .top{display:flex;justify-content:space-between;gap:8px;font-size:13px;opacity:.85}
 .ring{position:relative;width:100%;max-width:400px;aspect-ratio:1;margin:6px auto 2px}
+/* الدائرة تصغر بطول الشاشة لا بعرضها وحده ⇒ «صلّيتُ الفجر» وما تحته ظاهرٌ بلا تمرير (أدنى 220) */
+.ring{width:min(100%, 400px, max(190px, calc(100vh - 440px)));width:min(100%, 400px, max(190px, calc(100svh - 440px)))}
+/* ومعها تنبيه «فجر أمس لم يُعلَّم» (كتلةٌ إضافية) ⇒ أصغر */
+.ring.sm{width:min(100%, 400px, max(190px, calc(100vh - 540px)));width:min(100%, 400px, max(190px, calc(100svh - 540px)))}
 .ring svg{position:absolute;inset:0;width:100%;height:100%}
 .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .big{font:700 68px/1 "Reem Kufi",sans-serif}
@@ -118,7 +121,7 @@ input.bad{border-color:#c2452b;outline:2px solid rgba(194,69,43,.25)}
 .excuse textarea{margin-top:6px}
 .legend{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:12px;opacity:.85;margin-top:14px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:4px;vertical-align:-1px}
-.foot{text-align:center;font-size:12px;opacity:.7;margin-top:22px}
+.foot{text-align:center;font-size:12px;opacity:.7;margin-top:12px}
 .foot a{color:#fff}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .pulse{animation:pulse 1.6s ease-in-out infinite}

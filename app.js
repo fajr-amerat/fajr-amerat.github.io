@@ -198,9 +198,9 @@ function renderKid(token) {
     ${kRenameErr ? `<p class="err">${esc(kRenameErr)}</p>` : ''}
     <div class="rn-acts"><button class="btn go" id="rn-save">حفظ الاسم</button><button class="btn ghost" id="rn-x">إلغاء</button></div>
     <p class="note">يبقى الرابط كما هو، ولا يتغيّر شيءٌ من الأيام المعلَّمة</p></div>`
-  : `<div class="rn-open"><button type="button" class="linkbtn" id="rn-open">${kInfo ? esc(kInfo) : 'تصحيح الاسم'}</button></div>`}
-  <div class="meta">${esc(K.kid.place || (F ? 'تصلّي في بيتها' : ''))}${K.kid.place_pending === 'Y' ? ' · ينتظر اعتماد المسجد' : ''}${K.kid.city ? ' · ' + esc(K.kid.city) : ''}</div>
-  <div class="ring">${ringSvg(M)}<div class="mid"><div class="big">${ar(M.p)}</div><div class="of">صلاةَ فجرٍ من ${ar(M.N)}</div><div class="day">${dayTxt}</div></div></div>
+  : ''}
+  <div class="meta">${esc(K.kid.place || (F ? 'تصلّي في بيتها' : ''))}${K.kid.place_pending === 'Y' ? ' · ينتظر اعتماد المسجد' : ''}${K.kid.city ? ' · ' + esc(K.kid.city) : ''}${kRename ? '' : ` · <button type="button" class="linkbtn" id="rn-open">${kInfo ? esc(kInfo) : 'تصحيح الاسم'}</button>`}</div>
+  <div class="ring${M.T >= 2 && M.T <= M.N && M.st(M.T - 1) === 'O' ? ' sm' : ''}">${ringSvg(M)}<div class="mid"><div class="big">${ar(M.p)}</div><div class="of">صلاةَ فجرٍ من ${ar(M.N)}</div><div class="day">${dayTxt}</div></div></div>
   <div class="row3"><div><b>${ar(M.p)}</b><span>${w('صلّاها', 'صلّتها')}</span></div><div><b>${ar(M.miss)}</b><span>${w('فاتته', 'فاتتها')}</span></div><div><b>${ar(done ? 0 : Math.max(0, M.N - Math.max(M.T, 0)))}</b><span>يومًا بقيت</span></div></div>`;
 
   if (!started) {
