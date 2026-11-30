@@ -290,7 +290,11 @@ function renderReg(msg) {
       <button type="button" id="g-F" aria-pressed="${f.g === 'F'}">${ICON.F}<b>نساء الفجر</b><small>للبنات · الصلاة في وقتها بالبيت</small></button>
     </div></section>`;
   if (!f.g) {
-    app.innerHTML = `${head()}${choose}`;
+    const how = `<section class="card how"><h2>كيف تعمل المبادرة؟</h2><ol>
+      <li><b>سجّل مرّةً واحدة</b><span>اسم المشارك وعمره وجوال وليّ الأمر، فتصلك صفحته الخاصّة.</span></li>
+      <li><b>علِّم الفجر كل صباح</b><span>بلمسة: صلّى، أو فاتته، أو له عذر — وتضيء خانةٌ في دائرة الأربعين.</span></li>
+      <li><b>أكمل الأربعين</b><span>والملتزمون يُكرَّمون في الحفل الختاميّ بإذن الله.</span></li></ol></section>`;
+    app.innerHTML = `${head()}${choose}${how}`;
     ['M', 'F'].forEach(g => $('g-' + g).onclick = () => { f.g = g; renderReg(); setTimeout(() => $('rf')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); });
     return;
   }
