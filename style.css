@@ -98,4 +98,11 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .bars div.t{background:var(--gold)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}
+.stack thead{display:none}
+.stack tr{display:block;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px;background:#fff}
+.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}
+.stack td::before{content:attr(data-l);color:var(--soft);font-size:13px}
+.stack td.nm{display:block;font-weight:500;padding-bottom:6px;border-bottom:1px solid #eee8fb;margin-bottom:4px}
+.stack td.nm::before,.stack td.acts::before{content:none}
+.stack td.acts{justify-content:flex-start;gap:6px;padding-top:6px}}

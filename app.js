@@ -336,7 +336,7 @@ function renderAdmin() {
   app.innerHTML = `<h1>${esc(c.title)}</h1><div class="org">${esc(c.org || '')} · البداية ${esc(c.start)} · ${c.today < 1 ? 'لم تبدأ' : c.today > N ? 'انتهت' : 'اليوم ' + ar(c.today) + ' من ' + ar(N)}</div>
   ${aMsg ? `<p class="err" style="color:#ffd2c6">${esc(aMsg)}</p>` : ''}
   <div class="card">
-    <div class="kpis"><div><b>${ar(kids.length)}</b><span>مسجّلون</span></div><div><b>${ar(m)} · ${ar(kids.length - m)}</b><span>رجال · نساء الفجر</span></div>
+    <div class="kpis"><div><b>${ar(kids.length)}</b><span>مسجّلون</span></div><div><b>${ar(m)}</b><span>رجال الفجر</span></div><div><b>${ar(kids.length - m)}</b><span>نساء الفجر</span></div>
     <div><b>${ar(marked)}</b><span>علّموا اليوم</span></div><div><b>${ar(todayRow.p)}</b><span>صلّوا فجر اليوم</span></div></div>
     <div class="grid2" style="margin-top:14px">
       <div><b>مستحقّو التكريم</b><label for="thr" style="margin:6px 0">من صلّى <b>${ar(aThr)}</b> فجرًا فأكثر: <b>${ar(elig)}</b> ${elig === 1 ? 'طفل' : 'طفلًا'}</label>
@@ -350,24 +350,43 @@ function renderAdmin() {
   <div class="card"><h2>المساجد</h2>
     ${pending.length ? `<p class="muted">أضافها الأولياء وتنتظر الاعتماد (${ar(pending.length)}):</p>` + pending.map(p => `<div class="pend"><span>${esc(p.name)} <small class="muted">· ${esc(p.city)} · ${ar(p.kids)}</small></span>
       <span class="a"><button class="mini y" data-ap="${p.id}">اعتماد</button><select data-mg="${p.id}"><option value="">دمج في…</option>${approved.map(x => `<option value="${x.id}">${esc(x.name)} · ${esc(x.city)}</option>`).join('')}</select></span></div>`).join('') : '<p class="muted">لا مساجد تنتظر الاعتماد.</p>'}
-    <form id="a-add" class="tools"><input id="a-city" placeholder="المدينة" value="${esc(c.city || '')}"><input id="a-pname" placeholder="اسم المسجد"><button class="mini y">إضافة مسجد معتمد</button></form>
+    <form id="a-add" style="margin-top:12px"><b>إضافة مساجد</b> <span class="muted">— اسم كل مسجدٍ في سطر، وتُعتمد مباشرة</span>
+      <input id="a-city" placeholder="المدينة أو الولاية" value="${esc(c.city || '')}" style="margin-top:6px">
+      <textarea id="a-pnames" placeholder="جامع العامرات الكبير&#10;مسجد الرحمة&#10;…" style="margin-top:6px;min-height:110px"></textarea>
+      <button class="mini y" id="a-addbtn" style="margin-top:6px">إضافة المساجد</button></form>
     <p class="muted">المعتمدة: ${ar(approved.length)} — ${approved.map(p => esc(p.name) + ' (' + ar(p.kids) + ')').join('، ') || 'لا شيء بعد'}</p></div>
   <div class="card"><h2>المسجّلون</h2>
     <div class="tools"><input id="f-q" placeholder="بحث بالاسم أو الجوال" value="${esc(aQ)}">
       <select id="f-g"><option value="">الجميع</option><option value="M"${aG === 'M' ? ' selected' : ''}>رجال الفجر</option><option value="F"${aG === 'F' ? ' selected' : ''}>نساء الفجر</option></select>
       <select id="f-p"><option value="">كل المساجد</option>${approved.concat(pending).map(p => `<option value="${p.id}"${aPlace === String(p.id) ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
       <select id="f-s"><option value="p">الأكثر صلاة</option><option value="n"${aSort === 'n' ? ' selected' : ''}>بالاسم</option></select></div>
-    <div class="scroll"><table><thead><tr><th>الاسم</th><th>المسجد</th><th>صلّى</th><th>فاتته</th><th>عذر</th><th>الجوال</th><th></th></tr></thead><tbody>
-    ${rows.map(k => `<tr style="${k.active === 'Y' ? '' : 'opacity:.45'}"><td>${esc(k.name)}<br><small class="muted">${k.g === 'F' ? 'نساء الفجر' : 'رجال الفجر'}${k.age ? ' · ' + ar(k.age) + ' سنة' : ''}</small></td><td>${esc(k.place || '—')}</td>
-      <td class="n"><b>${ar(k.p)}</b></td><td class="n">${ar(k.m)}</td><td class="n">${ar(k.e)}</td>
-      <td class="n" dir="ltr"><a href="https://wa.me/${esc(k.mobile)}">+${esc(k.mobile)}</a></td>
-      <td><button class="mini" data-cp="${esc(k.token)}">نسخ رابطه</button> <button class="mini ${k.active === 'Y' ? 'r' : 'y'}" data-hd="${k.id}" data-act="${k.active}">${k.active === 'Y' ? 'إخفاء' : 'إظهار'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">لا أحد بعد</td></tr>'}
+    <div class="scroll"><table class="stack"><thead><tr><th>الاسم</th><th>المسجد</th><th>صلّى</th><th>فاتته</th><th>عذر</th><th>الجوال</th><th></th></tr></thead><tbody>
+    ${rows.map(k => `<tr style="${k.active === 'Y' ? '' : 'opacity:.45'}"><td class="nm">${esc(k.name)}<br><small class="muted">${k.g === 'F' ? 'نساء الفجر' : 'رجال الفجر'}${k.age ? ' · ' + ar(k.age) + ' سنة' : ''}</small></td><td data-l="المسجد">${esc(k.place || '—')}</td>
+      <td class="n" data-l="صلّى"><b>${ar(k.p)}</b></td><td class="n" data-l="فاتته">${ar(k.m)}</td><td class="n" data-l="عذر">${ar(k.e)}</td>
+      <td class="n" data-l="الجوال"><a dir="ltr" href="https://wa.me/${esc(k.mobile)}">+${esc(k.mobile)}</a></td>
+      <td class="acts"><button class="mini" data-cp="${esc(k.token)}">نسخ رابطه</button> <button class="mini ${k.active === 'Y' ? 'r' : 'y'}" data-hd="${k.id}" data-act="${k.active}">${k.active === 'Y' ? 'إخفاء' : 'إظهار'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">لا أحد بعد</td></tr>'}
     </tbody></table></div></div>`;
   aMsg = '';
   $('thr').oninput = e => { aThr = +e.target.value; renderAdmin(); $('thr').focus(); };
   $('a-reg').onclick = () => adminCall({ action: 'REG_OPEN', value: c.reg_open === 'Y' ? 'N' : 'Y' });
   $('a-csv').onclick = () => csv(rows);
-  $('a-add').onsubmit = e => { e.preventDefault(); const n = $('a-pname').value.trim(), cy = $('a-city').value.trim(); if (n.length < 3 || cy.length < 2) return; adminCall({ action: 'PLACE_ADD', name: n, city: cy }); };
+  $('a-add').onsubmit = async e => {
+    e.preventDefault();
+    const cy = $('a-city').value.trim().replace(/\s+/g, ' ');
+    if (cy.length < 2) { $('a-city').focus(); return; }
+    const have = new Set(A.places.filter(p => p.city === cy).map(p => p.name));
+    const names = [...new Set($('a-pnames').value.split('\n').map(s => s.trim().replace(/\s+/g, ' ')).filter(s => s.length >= 3 && !have.has(s)))];
+    if (!names.length) { aMsg = 'لا أسماء جديدة لإضافتها (المكرّر يُتخطّى)'; return renderAdmin(); }
+    const btn = $('a-addbtn'); btn.disabled = true;
+    let done = 0, bad = [];
+    for (const n of names) {
+      btn.textContent = `جارٍ الإضافة ${ar(done + 1)} من ${ar(names.length)}…`;
+      try { await api('admin/' + CODE, { key: aKey, action: 'PLACE_ADD', name: n, city: cy }); done++; }
+      catch (x) { bad.push(n); }
+    }
+    aMsg = bad.length ? `أُضيف ${ar(done)}، وتعذّر: ${bad.join('، ')}` : '';
+    await adminCall({});
+  };
   app.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => adminCall({ action: 'PLACE_APPROVE', place_id: b.dataset.ap }));
   app.querySelectorAll('[data-mg]').forEach(s => s.onchange = () => { if (s.value) adminCall({ action: 'PLACE_MERGE', place_id: s.dataset.mg, into_id: s.value }); });
   app.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => adminCall({ action: b.dataset.act === 'Y' ? 'KID_HIDE' : 'KID_SHOW', kid_id: b.dataset.hd }));
