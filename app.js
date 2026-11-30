@@ -456,23 +456,27 @@ async function submitReg() {
       place_id: f.place && f.place.id ? String(f.place.id) : '', place_name: f.place && !f.place.id ? f.place.name : '',
       dial: f.dial, mobile: f.mobile
     });
-    const token = j.message, name = f.name.trim().replace(/\s+/g, ' ');
+    // again = مسجّلٌ من قبل بهذا الجوال ⇒ رابطه نفسه، بالاسم والمبادرة المحفوظين لا المكتوبين الآن
+    const again = j.again === 'Y';
+    const token = j.message, name = again && j.name ? j.name : f.name.trim().replace(/\s+/g, ' ');
+    const g = again && (j.gender === 'M' || j.gender === 'F') ? j.gender : f.g;
     const mine = store.get('fajr_kids', []);
-    if (!mine.some(x => x.t === token)) mine.push({ t: token, n: name, g: f.g });
+    if (!mine.some(x => x.t === token)) mine.push({ t: token, n: name, g });
     store.set('fajr_kids', mine);
     const last = store.get('fajr_last', {});
     store.set('fajr_last', { city: f.city, place: f.place && f.place.id ? f.place : (f.g === 'F' ? last.place || null : null), dial: f.dial, mobile: f.mobile });
-    regDone(token, name);
+    regDone(token, name, again, g);
   } catch (e) { err(e.message); }
   regBusy = false;
   if ($('r-go')) { $('r-go').disabled = false; $('r-go').textContent = 'سجّل'; }
 }
 
-function regDone(token, name) {
+function regDone(token, name, again, g) {
   const url = BASE + '?k=' + token;
   const wa = 'https://wa.me/?text=' + encodeURIComponent('صفحة ' + name + ' في ' + C.campaign.title + ':\n' + url);
-  app.innerHTML = `${head()}<div class="card"><h2>تمّ التسجيل</h2>
-    <div class="ok">سُجِّل <b>${esc(name)}</b> في ${f.g === 'F' ? 'نساء الفجر' : 'رجال الفجر'}.</div>
+  const ini = (g || f.g) === 'F' ? 'نساء الفجر' : 'رجال الفجر';
+  app.innerHTML = `${head()}<div class="card"><h2>${again ? 'مسجّلٌ من قبل' : 'تمّ التسجيل'}</h2>
+    <div class="ok">${again ? `<b>${esc(name)}</b> مسجّلٌ في ${ini} بهذا الجوال من قبل، فلم يُكرَّر تسجيله.` : `سُجِّل <b>${esc(name)}</b> في ${ini}.`}</div>
     <p>هذا رابط صفحته الخاصّة. احفظه، فبه يعلّم صلاته كل صباح:</p>
     <div class="link">${esc(url)}</div>
     <a class="btn go" href="${esc(url)}">افتح صفحة ${esc(shortName(name))}</a>
