@@ -5,7 +5,8 @@ const DEF_CODE = 'amerat';
 const $ = id => document.getElementById(id);
 const app = $('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ar = n => Number(n).toLocaleString('ar-EG');
+// 🔢 أرقامٌ عربية (0-9) لا هندية: صفر الهندية نقطةٌ فيُقرأ «٤٠» «٤» — كإعلانات الوقفية
+const ar = n => Number(n).toLocaleString('ar-u-nu-latn');
 const qs = new URLSearchParams(location.search);
 const CODE = (qs.get('c') || DEF_CODE).toLowerCase().replace(/[^a-z0-9_-]/g, '');
 const BASE = location.origin + location.pathname;
@@ -33,9 +34,9 @@ function dayDate(start, i) {
   const [y, m, d] = start.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + i - 1, 12));
 }
-const fmtG = new Intl.DateTimeFormat('ar', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const fmtG = new Intl.DateTimeFormat('ar-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 let fmtH;
-try { fmtH = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch { fmtH = null; }
+try { fmtH = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch { fmtH = null; }
 const hijri = dt => { try { return fmtH ? fmtH.format(dt) : ''; } catch { return ''; } };
 
 function shortName(full) {
