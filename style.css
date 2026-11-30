@@ -135,6 +135,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:8px 6px;border-bottom:1px solid #eee8fb;text-align:right;vertical-align:top}
 th{font-weight:500;color:var(--soft);font-size:13px;white-space:nowrap}
 td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* أزرار المسجّل في سطرٍ واحد على الشاشة العريضة (الجوال: بطاقةٌ تلتفّ أزرارها — @media أدناه) */
+.stack td.acts{white-space:nowrap}
+.stack td.acts .mini{margin:0 0 0 4px}
 .mini{border:0;border-radius:8px;padding:5px 9px;font:500 13px "IBM Plex Sans Arabic",sans-serif;cursor:pointer;background:#efe9fb;color:var(--ink);min-height:30px;white-space:nowrap}
 .mini.y{background:#2f7a4b;color:#fff}
 .mini.r{background:#f6dcd5;color:#8a2a14}
