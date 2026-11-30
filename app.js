@@ -157,7 +157,7 @@ function renderKid(token) {
   }
   if (kErr) h += `<p class="err" style="color:#ffd2c6;text-align:center">${esc(kErr)}</p>`;
   h += `<div class="legend"><span><i style="background:#f5c04a"></i>صلّى</span><span><i style="background:#e27a62"></i>فاتته</span><span><i style="background:#b9a5f0"></i>عذر</span></div>
-    <div class="foot">${esc(M.c.org || '')}<br><a href="${esc(BASE)}?c=${esc(M.c.code)}">أطفالي · تسجيل طفلٍ آخر</a></div>`;
+    <div class="foot">${esc(M.c.org || '')}<br><a href="${esc(BASE)}?c=${esc(M.c.code)}">أبناؤنا · تسجيل آخر</a></div>`;
   app.innerHTML = h;
 
   app.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { const [d, s] = b.dataset.mk.split(':'); mark(token, +d, s, null); });
@@ -215,9 +215,9 @@ function posterHtml(open, g) {
 
 function homeList(mine) {
   const gs = [...new Set(mine.map(k => k.g || 'M'))].sort().reverse();
-  app.innerHTML = `${head()}${gs.map(g => posterHtml(false, g)).join('')}<div class="card"><h2>أطفالي</h2><p class="muted">المسجّلون من هذا الجوال — اضغط الاسم لفتح صفحته</p>
+  app.innerHTML = `${head()}${gs.map(g => posterHtml(false, g)).join('')}<div class="card"><h2>أبناؤنا</h2><p class="muted">المسجّلون من هذا الجوال — اضغط الاسم لفتح صفحته</p>
     <div class="kids">${mine.map(k => `<a href="${esc(BASE)}?k=${esc(k.t)}"><span>${esc(k.n)}</span><span>‹</span></a>`).join('')}</div>
-    <a class="btn dark" style="margin-top:14px" href="${esc(BASE)}?c=${esc(CODE)}&new=1">سجّل طفلًا آخر</a></div>`;
+    <a class="btn dark" style="margin-top:14px" href="${esc(BASE)}?c=${esc(CODE)}&new=1">سجّل ابنًا أو ابنةً أخرى</a></div>`;
 }
 
 function citiesOf() {
@@ -246,7 +246,7 @@ function renderReg(msg) {
   app.innerHTML = `${head()}${choose}${posterHtml(!seen, f.g)}<form class="card" id="rf" novalidate>
     <h2>تسجيل ${f.g === 'F' ? 'طالبة في نساء الفجر' : 'طالبٍ في رجال الفجر'}</h2><p class="muted" style="margin:0">يملؤه وليّ الأمر مرّةً واحدة، ثم يصله رابط الصفحة الخاصّة</p>${late}
     <label for="r-name">${f.g === 'F' ? 'اسم الطالبة كاملًا' : 'اسم الطالب كاملًا'}</label><input id="r-name" autocomplete="name" value="${esc(f.name)}" placeholder="${f.g === 'F' ? 'مثل: مريم أحمد محمود سالم' : 'مثل: يوسف أحمد محمود سالم'}">
-    <label for="r-age">العمر <small>(اختياري)</small></label><input id="r-age" inputmode="numeric" value="${esc(f.age)}" placeholder="بالسنوات" style="max-width:140px">
+    <label for="r-age">العمر</label><input id="r-age" inputmode="numeric" value="${esc(f.age)}" placeholder="بالسنوات" style="max-width:140px">
     <label for="r-city">المدينة أو الولاية</label><input id="r-city" list="cities" value="${esc(f.city)}" autocomplete="off"><datalist id="cities">${citiesOf().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     ${f.g === 'M' ? '<label for="r-q">المسجد الذي يصلّي فيه الفجر</label><div id="placebox"></div>' : ''}
     <label for="r-mobile">جوال وليّ الأمر</label>
@@ -289,6 +289,8 @@ async function submitReg() {
   if (regBusy) return;
   const err = m => { const e = $('r-err'); e.textContent = m; e.hidden = false; };
   if (f.name.trim().split(/\s+/).length < 3) return err(f.g === 'F' ? 'اكتب اسم الطالبة كاملًا' : 'اكتب اسم الطالب كاملًا');
+  const age = Number(String(f.age).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  if (!Number.isInteger(age) || age < 3 || age > 25) return err('اكتب العمر بالسنوات');
   if (f.city.length < 2) return err('اكتب المدينة أو الولاية');
   if (!f.place && f.g === 'M') return err('اختر المسجد، أو اكتب اسمه في البحث واضغط «مسجدٌ آخر»');
   if (f.mobile.replace(/\D/g, '').length < 6) return err('اكتب جوال وليّ الأمر');
@@ -322,8 +324,8 @@ function regDone(token, name) {
     <a class="btn go" href="${esc(url)}">افتح صفحة ${esc(shortName(name))}</a>
     <button class="btn light" id="d-copy">نسخ الرابط</button>
     <a class="btn light" href="${esc(wa)}">أرسله لنفسي على واتساب</a>
-    <a class="btn dark" href="${esc(BASE)}?c=${esc(CODE)}&new=1">سجّل طفلًا آخر</a>
-    <p class="muted" style="margin-top:12px">في صفحة الطفل: من قائمة المتصفّح اختر «إضافة إلى الشاشة الرئيسية» فتصير كالتطبيق.</p></div>`;
+    <a class="btn dark" href="${esc(BASE)}?c=${esc(CODE)}&new=1">سجّل ابنًا أو ابنةً أخرى</a>
+    <p class="muted" style="margin-top:12px">في الصفحة الخاصّة: من قائمة المتصفّح اختر «إضافة إلى الشاشة الرئيسية» فتصير كالتطبيق.</p></div>`;
   $('d-copy').onclick = async e => { try { await navigator.clipboard.writeText(url); e.target.textContent = 'نُسخ ✓'; } catch { e.target.textContent = 'انسخه من الإطار أعلاه'; } };
 }
 
@@ -339,14 +341,14 @@ function guideHtml(c) {
     <li><b>أضِف المساجد قبل نشر الرابط.</b> في «المساجد» ← «إضافة مساجد»: اكتب المدينة، ثم اسم كل مسجدٍ في سطر، واضغط «إضافة المساجد». تظهر للأولياء فورًا، والمكرّر يُتخطّى.</li>
     <li><b>انشر رابط التسجيل للأولياء</b> في مجموعات واتساب:
       <div class="link">${esc(reg)}</div><button class="mini" id="g-copy" type="button">نسخ رابط التسجيل</button></li>
-    <li><b>الوليّ يسجّل طفله مرّةً واحدة</b>، فيصله رابطٌ خاصٌّ بطفله يعلّم منه كل صباح: صلّى، أو فاتته، أو له عذر. يُعلَّم اليوم أو الأمس فقط، والفائتة تُحسب ولا يبدأ العدّ من جديد.</li>
-    <li><b>لا حاجة لإرسال الروابط:</b> الوليّ الذي سجّل بنفسه يصله الرابط فورًا، ويُحفظ أطفاله على جواله في «أطفالي». ترسل أنت فقط إن سجّلتَ الطفل نيابةً عن وليّه، أو ضاع الرابط: ابحث عنه في «المسجّلون» واضغط «أرسل رابطه لوليّه» فيفتح واتساب برسالةٍ جاهزة. ولو أعاد الوليّ التسجيل بالاسم والجوال نفسيهما وصله الرابط نفسه.</li>
-    <li><b>مساجد أضافها الأولياء:</b> تظهر في «تنتظر الاعتماد». اضغط «اعتماد» إن كان الاسم صحيحًا، أو اختر من «دمج في…» المسجدَ الصحيح إن كان مكرّرًا أو مكتوبًا بإملاءٍ آخر، فيُنقل أطفاله إليه.</li>
+    <li><b>الوليّ يسجّل ابنه أو ابنته مرّةً واحدة</b>، فيصله رابطٌ خاصٌّ يعلّم منه كل صباح: صلّى، أو فاتته، أو له عذر. يُعلَّم اليوم أو الأمس فقط، والفائتة تُحسب ولا يبدأ العدّ من جديد.</li>
+    <li><b>لا حاجة لإرسال الروابط:</b> الوليّ الذي سجّل بنفسه يصله الرابط فورًا، ويُحفظون على جواله في «أبناؤنا». ترسل أنت فقط إن سجّلتَ المشارك نيابةً عن وليّه، أو ضاع الرابط: ابحث عنه في «المسجّلون» واضغط «أرسل رابطه لوليّه» فيفتح واتساب برسالةٍ جاهزة. ولو أعاد الوليّ التسجيل بالاسم والجوال نفسيهما وصله الرابط نفسه.</li>
+    <li><b>مساجد أضافها الأولياء:</b> تظهر في «تنتظر الاعتماد». اضغط «اعتماد» إن كان الاسم صحيحًا، أو اختر من «دمج في…» المسجدَ الصحيح إن كان مكرّرًا أو مكتوبًا بإملاءٍ آخر، فيُنقل المسجّلون عليه إليه.</li>
     <li><b>المتابعة اليومية:</b> «علّموا اليوم» و«صلّوا فجر اليوم» في أعلى الصفحة، ومخطّط الصلاة يومًا بيوم. ومن قلّت صلاته: رتّب «المسجّلون» بالأكثر صلاة، وتواصل مع وليّه بلمس رقم جواله (يفتح واتساب).</li>
     <li><b>تسجيلٌ خاطئ أو مكرّر:</b> «إخفاء» يُغلق رابطه ويُخرجه من الأعداد، و«إظهار» يعيده كما كان.</li>
     <li><b>التكريم:</b> حرّك مؤشّر «مستحقّو التكريم» إلى الحدّ المعتمد فيظهر عددهم، ثم «تنزيل الكشف» يعطيك ملفًّا يُفتح في Excel بالأسماء والأعداد والجوالات. صفِّ بـ«بحث» والمسجد والمبادرة قبل التنزيل لكشفٍ جزئيّ.</li>
     <li><b>إغلاق التسجيل</b> متى أردتم بزرّ «إغلاق التسجيل»، ويُفتح ثانيةً بالزرّ نفسه. ويُغلق تلقائيًّا بعد اليوم الأخير.</li>
-    <li><b>المفتاح أمانة:</b> من يملكه يرى جوالات الأولياء وروابط الأطفال، فلا تنشره. إن تسرّب فاطلب مفتاحًا جديدًا، فيبطل القديم فورًا.</li>
+    <li><b>المفتاح أمانة:</b> من يملكه يرى جوالات الأولياء وروابط المشاركين، فلا تنشره. إن تسرّب فاطلب مفتاحًا جديدًا، فيبطل القديم فورًا.</li>
   </ol>
   <p class="muted">للدعم الفنّيّ: راسل مسؤول النظام في الوقفية.</p></details>`;
 }
@@ -391,7 +393,7 @@ function renderAdmin() {
     <div class="kpis"><div><b>${ar(kids.length)}</b><span>مسجّلون</span></div><div><b>${ar(m)}</b><span>رجال الفجر</span></div><div><b>${ar(kids.length - m)}</b><span>نساء الفجر</span></div>
     <div><b>${ar(marked)}</b><span>علّموا اليوم</span></div><div><b>${ar(todayRow.p)}</b><span>صلّوا فجر اليوم</span></div></div>
     <div class="grid2" style="margin-top:14px">
-      <div><b>مستحقّو التكريم</b><label for="thr" style="margin:6px 0">من صلّى <b>${ar(aThr)}</b> فجرًا فأكثر: <b>${ar(elig)}</b> ${elig === 1 ? 'طفل' : 'طفلًا'}</label>
+      <div><b>مستحقّو التكريم</b><label for="thr" style="margin:6px 0">من صلّى <b>${ar(aThr)}</b> فجرًا فأكثر: <b>${ar(elig)}</b> ${elig === 1 ? 'مشارك' : 'مشاركًا'}</label>
         <input type="range" id="thr" min="${Math.max(1, N - 15)}" max="${N}" value="${aThr}" style="padding:0;border:0;accent-color:#7d5aa8">
         <div class="tools"><button class="mini" id="a-csv">تنزيل الكشف (CSV)</button>
         <button class="mini ${c.reg_open === 'Y' ? 'r' : 'y'}" id="a-reg">${c.reg_open === 'Y' ? 'إغلاق التسجيل' : 'فتح التسجيل'}</button></div></div>
