@@ -198,16 +198,24 @@ function head() {
 }
 
 // 📜 إعلان المبادرة وتعليماتها (من الوقفية): ظاهرٌ قبل التسجيل، ومطويٌّ لمن سجّل
-function posterHtml(open) {
-  const img = `<a href="poster.jpg" target="_blank" rel="noopener" class="poster"><img src="poster.jpg?v=1" width="1080" height="1350" loading="lazy"
-    alt="تعليمات المشاركين في مبادرة رجال الفجر: المحافظة على صلاة الفجر جماعةً في المسجد أربعين يومًا تبدأ فجر الثلاثاء 21 جمادى الآخرة 1448هـ الموافق 1 ديسمبر 2026م، ووليّ الأمر يرافق الطالب ويعبّئ استمارة المتابعة يوميًّا بصدق، ومن تعذّر حضوره لعذرٍ يوضّحه في الاستمارة، وفي الختام حفلٌ لتكريم من أتمّ المبادرة"></a>
+//    لكل مبادرةٍ إعلانها: رجال الفجر (المسجد) · نساء الفجر (البيت في وقتها)
+const POSTER = {
+  M: { src: 'poster.jpg', t: 'تعليمات رجال الفجر',
+       alt: 'تعليمات المشاركين في مبادرة رجال الفجر: المحافظة على صلاة الفجر جماعةً في المسجد أربعين يومًا تبدأ فجر الثلاثاء 21 جمادى الآخرة 1448هـ الموافق 1 ديسمبر 2026م، ووليّ الأمر يرافق الطالب ويعبّئ استمارة المتابعة يوميًّا بصدق، ومن تعذّر حضوره لعذرٍ يوضّحه في الاستمارة، وفي الختام حفلٌ لتكريم من أتمّ المبادرة' },
+  F: { src: 'poster_f.jpg', t: 'عن مبادرة نساء الفجر',
+       alt: 'مبادرة نساء الفجر: أربعون صلاة فجر في وقتها لطالبات المدارس من الصف الأول إلى الثاني عشر في ولاية العامرات، وتكريم الطالبات الملتزمات' }
+};
+function posterHtml(open, g) {
+  const p = POSTER[g] || POSTER.M;
+  const img = `<a href="${p.src}" target="_blank" rel="noopener" class="poster"><img src="${p.src}?v=1" width="1080" height="1350" loading="lazy" alt="${esc(p.alt)}"></a>
     <p class="muted" style="text-align:center;margin:6px 0 0">المس الصورة لتكبيرها</p>`;
   return open ? `<div class="card" style="padding:10px">${img}</div>`
-    : `<details class="card guide" style="padding:12px 16px"><summary>تعليمات المبادرة</summary><div style="margin-top:10px">${img}</div></details>`;
+    : `<details class="card guide" style="padding:12px 16px"><summary>${p.t}</summary><div style="margin-top:10px">${img}</div></details>`;
 }
 
 function homeList(mine) {
-  app.innerHTML = `${head()}${posterHtml(false)}<div class="card"><h2>أطفالي</h2><p class="muted">المسجّلون من هذا الجوال — اضغط الاسم لفتح صفحته</p>
+  const gs = [...new Set(mine.map(k => k.g || 'M'))].sort().reverse();
+  app.innerHTML = `${head()}${gs.map(g => posterHtml(false, g)).join('')}<div class="card"><h2>أطفالي</h2><p class="muted">المسجّلون من هذا الجوال — اضغط الاسم لفتح صفحته</p>
     <div class="kids">${mine.map(k => `<a href="${esc(BASE)}?k=${esc(k.t)}"><span>${esc(k.n)}</span><span>‹</span></a>`).join('')}</div>
     <a class="btn dark" style="margin-top:14px" href="${esc(BASE)}?c=${esc(CODE)}&new=1">سجّل طفلًا آخر</a></div>`;
 }
@@ -226,7 +234,7 @@ function renderReg(msg) {
   }
   const late = c.today > 1 ? `<p class="muted">المبادرة بدأت؛ ما فات قبل التسجيل يُحسب من الأربعين.</p>` : '';
   const seen = store.get('fajr_kids', []).length > 0;
-  app.innerHTML = `${head()}${posterHtml(!seen)}<form class="card" id="rf" novalidate>
+  app.innerHTML = `${head()}${posterHtml(!seen, f.g)}<form class="card" id="rf" novalidate>
     <h2>تسجيل طفل</h2><p class="muted" style="margin:0">يملؤه وليّ الأمر مرّةً واحدة، ثم يصله رابط صفحة طفله</p>${late}
     <label for="r-name">اسم الطفل ثلاثيًّا</label><input id="r-name" autocomplete="off" value="${esc(f.name)}" placeholder="مثل: يوسف أحمد محمود">
     <label>المبادرة</label><div class="seg"><button type="button" id="g-M" aria-pressed="${f.g === 'M'}">رجال الفجر</button><button type="button" id="g-F" aria-pressed="${f.g === 'F'}">نساء الفجر</button></div>
