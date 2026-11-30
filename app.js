@@ -442,7 +442,22 @@ function regDone(token, name) {
 }
 
 /* ───────────────────────── المدير ───────────────────────── */
-let A = null, aKey = store.get('fajr_admin_' + CODE, ''), aQ = '', aG = '', aPlace = '', aSort = 'p', aThr = null, aMsg = '', aHidden = false;
+let A = null, aKey = store.get('fajr_admin_' + CODE, ''), aQ = '', aG = '', aPlace = '', aSort = 'p', aThr = null, aMsg = '', aHidden = false, aDup = false;
+// مفتاح الشخص: الاسم الأوّل واسم الأب بعد التوحيد — يطابق name_key في QMC_FAJR_PKG حرفًا بحرف
+function nameNorm(s) {
+  let l = String(s || '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْـ]/g, '');
+  l = (' ' + l.replace(/عبد\s+/g, 'عبد').trim().replace(/\s+/g, '  ') + ' ').replace(/ (بن|بنت|ابن|ابنه) /g, ' ');
+  return l.trim().replace(/\s+/g, ' ');
+}
+function nameKey(s) { return nameNorm(s).split(' ').slice(0, 2).join(' '); }
+// المتشابهون: الجوال نفسه والأوّل واسم الأب نفسهما، أو الاسم كاملًا نفسه بجوالين ⇒ يراجعهم المشرف
+function dupIds(kids) {
+  const by = new Map(), add = (key, k) => { if (!by.has(key)) by.set(key, []); by.get(key).push(k.id); };
+  kids.forEach(k => { add('m|' + k.g + '|' + k.mobile + '|' + nameKey(k.name), k); add('f|' + k.g + '|' + nameNorm(k.name), k); });
+  const ids = new Set();
+  by.forEach(v => { if (v.length > 1) v.forEach(i => ids.add(i)); });
+  return ids;
+}
 // 📘 الدليل مفتوحٌ أوّل مرّة على هذا الجهاز، ثم مطويٌّ ويُفتح باللمس
 let aGuide = !store.get('fajr_guide_seen_' + CODE, false);
 
@@ -495,8 +510,11 @@ function renderAdmin() {
   const elig = kids.filter(k => k.p >= aThr).length;
   const approved = A.places.filter(p => p.status === 'A'), pending = A.places.filter(p => p.status === 'P');
   const nHidden = A.kids.filter(k => k.active !== 'Y').length;
-  let rows = A.kids.filter(k => (aHidden ? k.active !== 'Y' : k.active === 'Y') && (!aQ || k.name.includes(aQ) || String(k.mobile).includes(aQ)) && (!aG || k.g === aG) && (!aPlace || String(k.place_id) === aPlace));
-  rows.sort(aSort === 'p' ? (a, b) => b.p - a.p || a.name.localeCompare(b.name, 'ar') : (a, b) => a.name.localeCompare(b.name, 'ar'));
+  const dups = dupIds(kids);
+  if (!dups.size) aDup = false;
+  let rows = A.kids.filter(k => (aHidden ? k.active !== 'Y' : k.active === 'Y') && (!aDup || dups.has(k.id)) && (!aQ || k.name.includes(aQ) || String(k.mobile).includes(aQ)) && (!aG || k.g === aG) && (!aPlace || String(k.place_id) === aPlace));
+  if (aDup) rows.sort((a, b) => nameKey(a.name).localeCompare(nameKey(b.name), 'ar') || a.id - b.id);
+  else rows.sort(aSort === 'p' ? (a, b) => b.p - a.p || a.name.localeCompare(b.name, 'ar') : (a, b) => a.name.localeCompare(b.name, 'ar'));
   const days = []; for (let i = 1; i <= T; i++) days.push(A.daily.find(d => d.d === i) || { d: i, p: 0 });
   const mx = Math.max(1, kids.length);
   app.innerHTML = `<h1>${esc(c.title)}</h1><div class="org">${esc(c.org || '')} · البداية ${esc(c.start)} · ${c.today < 1 ? 'لم تبدأ' : c.today > N ? 'انتهت' : 'اليوم ' + ar(c.today) + ' من ' + ar(N)}</div>
@@ -527,7 +545,9 @@ function renderAdmin() {
       <select id="f-g"><option value="">الجميع</option><option value="M"${aG === 'M' ? ' selected' : ''}>رجال الفجر</option><option value="F"${aG === 'F' ? ' selected' : ''}>نساء الفجر</option></select>
       <select id="f-p"><option value="">كل المساجد</option>${approved.concat(pending).map(p => `<option value="${p.id}"${aPlace === String(p.id) ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
       <select id="f-s"><option value="p">الأكثر صلاة</option><option value="n"${aSort === 'n' ? ' selected' : ''}>بالاسم</option></select>
-      ${nHidden ? `<button type="button" class="mini" id="f-h">${aHidden ? 'رجوع إلى المسجّلين' : 'المخفيّون (' + ar(nHidden) + ')'}</button>` : ''}</div>
+      ${dups.size && !aHidden ? `<button type="button" class="mini ${aDup ? '' : 'r'}" id="f-d">${aDup ? 'رجوع إلى المسجّلين' : 'أسماء متشابهة (' + ar(dups.size) + ')'}</button>` : ''}
+      ${nHidden && !aDup ? `<button type="button" class="mini" id="f-h">${aHidden ? 'رجوع إلى المسجّلين' : 'المخفيّون (' + ar(nHidden) + ')'}</button>` : ''}</div>
+    ${aDup ? '<p class="muted">لعلّ الابن نفسه سُجّل مرّتين باسمٍ مكتوبٍ بصيغتين. تأكّد من وليّه، ثم أبقِ التسجيل الذي يعلّم منه وأخفِ الآخر (رابط المخفيّ يتوقّف).</p>' : ''}
     <div class="scroll"><table class="stack"><thead><tr><th>الاسم</th><th>المسجد</th><th>صلّى</th><th>فاتته</th><th>عذر</th><th>الجوال</th><th>الرابط</th><th></th></tr></thead><tbody>
     ${rows.map(k => `<tr style="${k.active === 'Y' ? '' : 'opacity:.45'}"><td class="nm">${esc(k.name)}<br><small class="muted">${k.g === 'F' ? 'نساء الفجر' : 'رجال الفجر'}${k.age ? ' · ' + ar(k.age) + ' سنة' : ''}</small></td><td data-l="المسجد">${esc(k.place || '—')}</td>
       <td class="n" data-l="صلّى"><b>${ar(k.p)}</b></td><td class="n" data-l="فاتته">${ar(k.m)}</td><td class="n" data-l="عذر">${ar(k.e)}</td>
@@ -568,6 +588,7 @@ function renderAdmin() {
   $('f-p').onchange = e => { aPlace = e.target.value; renderAdmin(); };
   $('f-s').onchange = e => { aSort = e.target.value; renderAdmin(); };
   if ($('f-h')) $('f-h').onclick = () => { aHidden = !aHidden; renderAdmin(); };
+  if ($('f-d')) $('f-d').onclick = () => { aDup = !aDup; renderAdmin(); };
 }
 function csv(rows) {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
