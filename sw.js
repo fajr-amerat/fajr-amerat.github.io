@@ -1,6 +1,6 @@
 // الصفحة من الشبكة أوّلًا، والنسخة المخبّأة عند انقطاعها. طلبات الخادم لا تُخبّأ أبدًا.
-const CACHE = 'fajr-v14';
-const SHELL = ['./', 'index.html', 'app.js?v=14', 'style.css?v=14', 'icon.svg', 'manifest.webmanifest'];
+const CACHE = 'fajr-v15';
+const SHELL = ['./', 'index.html', 'app.js?v=15', 'style.css?v=15', 'icon.svg', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

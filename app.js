@@ -296,7 +296,8 @@ function renderReg(msg) {
       <li><b>علِّم الفجر كل صباح</b><span>بلمسة: صلّى، أو فاتته، أو له عذر — وتضيء خانةٌ في دائرة الأربعين.</span></li>
       <li><b>أكمل الأربعين</b><span>والملتزمون يُكرَّمون في الحفل الختاميّ بإذن الله.</span></li></ol></section>`;
     app.innerHTML = `${head()}${choose}${how}`;
-    ['M', 'F'].forEach(g => $('g-' + g).onclick = () => { f.g = g; renderReg(); setTimeout(() => $('rf')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); });
+    // لا قفز بعد الاختيار: الإعلان والنموذج يظهران تحته في مكانه، والقفز كان يُخفي الاختيار والإعلان
+    ['M', 'F'].forEach(g => $('g-' + g).onclick = () => { f.g = g; renderReg(); });
     return;
   }
   app.innerHTML = `${head()}${choose}${posterHtml(true, f.g)}<form class="card" id="rf" novalidate>
