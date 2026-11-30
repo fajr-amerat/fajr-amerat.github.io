@@ -96,6 +96,8 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:8px;border-bottom:1px solid var(--line)}
 .bars div{flex:1;background:#7d5aa8;border-radius:3px 3px 0 0;min-height:1px;position:relative}
 .bars div.t{background:var(--gold)}
+.poster{display:block;border-radius:14px;overflow:hidden}
+.poster img{display:block;width:100%;height:auto}
 .guide summary{font:700 19px "Reem Kufi",sans-serif;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
 .guide summary::-webkit-details-marker{display:none}
 .guide summary::after{content:"اعرض";font:500 13px "IBM Plex Sans Arabic",sans-serif;color:#6b3fb8}
