@@ -27,6 +27,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #7d5aa8;outline-offset
 .hero .org{font-size:13px;opacity:.85}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 12px;font-size:13px;white-space:nowrap}
+.demobar{position:sticky;top:0;z-index:40;background:var(--gold);color:#2a1d00;text-align:center;font:500 13px "IBM Plex Sans Arabic",sans-serif;padding:calc(env(safe-area-inset-top,0px) + 6px) 12px 6px}
+.demobar a{color:#2a1d00;font-weight:700}
 /* اختيار المبادرة */
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .pick button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:16px 8px 14px;border:2px solid #ddd5f2;border-radius:18px;background:#fff;color:var(--ink);cursor:pointer;font-family:inherit;transition:border-color .15s,transform .1s}

@@ -11,12 +11,46 @@ const qs = new URLSearchParams(location.search);
 const CODE = (qs.get('c') || DEF_CODE).toLowerCase().replace(/[^a-z0-9_-]/g, '');
 const BASE = location.origin + location.pathname;
 
+// 🎬 نسخة الشرح (?demo=1) لتسجيل فيديو تعليم الأولياء: كأنّ المبادرة في يومها الثالث،
+//    ولا يصل الخادمَ شيءٌ إلا قراءة الحملة والمساجد؛ وتخزينها منفصلٌ عن الحقيقيّ
+const DEMO = qs.get('demo') === '1';
+const DEMO_DAY = 3;
 const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  get(k, d) { try { const v = localStorage.getItem((DEMO ? 'demo:' : '') + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem((DEMO ? 'demo:' : '') + k, JSON.stringify(v)); } catch {} }
 };
+let demoCamp = null;
+async function demoApi(path, body) {
+  if (!demoCamp) { const j = await realApi('c/' + CODE); demoCamp = j; demoCamp.campaign.today = DEMO_DAY; demoCamp.campaign.reg_open = 'Y'; }
+  const c = demoCamp.campaign, kid = store.get('fajr_demo_kid', null);
+  const kidReply = () => ({ status: 'success', http: 200, campaign: c,
+    kid: { name: kid.name, gender: kid.g, age: kid.age, city: kid.city, place: kid.place, place_pending: 'N' }, days: kid.days });
+  if (/^c\/[^/]+$/.test(path)) return demoCamp;
+  if (/\/register$/.test(path)) {
+    const place = body.place_id ? (demoCamp.places.find(p => String(p.id) === body.place_id) || {}).name : body.place_name || null;
+    store.set('fajr_demo_kid', { name: body.name.trim().replace(/\s+/g, ' '), g: body.gender, age: body.age, city: body.city, place, days: [{ d: 1, s: 'P', n: null }] });
+    return { status: 'success', http: 200, message: 'de30de30de30de30de30de30' };
+  }
+  if (!kid) { const e = new Error('ابدأ الشرح من صفحة التسجيل'); e.http = 400; throw e; }
+  if (/\/mark$/.test(path)) {
+    kid.days = kid.days.filter(x => x.d !== body.day);
+    if (body.state !== 'C') kid.days.push({ d: body.day, s: body.state, n: body.note || null });
+    store.set('fajr_demo_kid', kid);
+  }
+  return kidReply();
+}
+if (DEMO) {
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a');
+    if (a && a.href.startsWith(BASE) && !a.href.includes('demo=1')) { e.preventDefault(); location.href = a.href + (a.href.includes('?') ? '&' : '?') + 'demo=1'; }
+  });
+  const bar = document.createElement('div'); bar.className = 'demobar';
+  bar.innerHTML = 'نسخة الشرح — لا يُحفظ شيء ولا يصل إلى المشرف · <a href="' + BASE + '?demo=1&new=1">من البداية</a>';
+  document.body.prepend(bar);
+}
 
-async function api(path, body) {
+async function api(path, body) { return DEMO ? demoApi(path, body) : realApi(path, body); }
+async function realApi(path, body) {
   let r;
   try {
     r = await fetch(API + path, body
