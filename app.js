@@ -178,8 +178,8 @@ async function mark(token, day, state, note) {
 
 /* ───────────────────────── التسجيل ───────────────────────── */
 let C = null;
-const f = Object.assign({ name: '', g: 'M', age: '', city: '', place: null, q: '', dial: '', mobile: '' }, store.get('fajr_last', {}));
-f.name = ''; f.age = ''; f.q = '';
+const f = Object.assign({ name: '', g: '', age: '', city: '', place: null, q: '', dial: '', mobile: '' }, store.get('fajr_last', {}));
+f.name = ''; f.age = ''; f.q = ''; f.g = '';
 
 async function regPage() {
   try { C = await api('c/' + CODE); }
@@ -234,10 +234,18 @@ function renderReg(msg) {
   }
   const late = c.today > 1 ? `<p class="muted">المبادرة بدأت؛ ما فات قبل التسجيل يُحسب من الأربعين.</p>` : '';
   const seen = store.get('fajr_kids', []).length > 0;
-  app.innerHTML = `${head()}${posterHtml(!seen, f.g)}<form class="card" id="rf" novalidate>
-    <h2>تسجيل طفل</h2><p class="muted" style="margin:0">يملؤه وليّ الأمر مرّةً واحدة، ثم يصله رابط صفحة طفله</p>${late}
-    <label for="r-name">اسم الطفل ثلاثيًّا</label><input id="r-name" autocomplete="off" value="${esc(f.name)}" placeholder="مثل: يوسف أحمد محمود">
-    <label>المبادرة</label><div class="seg"><button type="button" id="g-M" aria-pressed="${f.g === 'M'}">رجال الفجر</button><button type="button" id="g-F" aria-pressed="${f.g === 'F'}">نساء الفجر</button></div>
+  // ① الاختيار أوّلًا ⇒ ② إعلان المبادرة المختارة ⇒ ③ النموذج
+  const choose = `<div class="card"><h2>في أيّ مبادرةٍ تسجّل؟</h2>
+    <div class="seg pick"><button type="button" id="g-M" aria-pressed="${f.g === 'M'}"><b>رجال الفجر</b><small>للأبناء · الصلاة في المسجد</small></button>
+    <button type="button" id="g-F" aria-pressed="${f.g === 'F'}"><b>نساء الفجر</b><small>للبنات · الصلاة في وقتها</small></button></div></div>`;
+  if (!f.g) {
+    app.innerHTML = `${head()}${choose}`;
+    ['M', 'F'].forEach(g => $('g-' + g).onclick = () => { f.g = g; renderReg(); });
+    return;
+  }
+  app.innerHTML = `${head()}${choose}${posterHtml(!seen, f.g)}<form class="card" id="rf" novalidate>
+    <h2>تسجيل ${f.g === 'F' ? 'طالبة في نساء الفجر' : 'طالبٍ في رجال الفجر'}</h2><p class="muted" style="margin:0">يملؤه وليّ الأمر مرّةً واحدة، ثم يصله رابط الصفحة الخاصّة</p>${late}
+    <label for="r-name">الاسم ثلاثيًّا</label><input id="r-name" autocomplete="off" value="${esc(f.name)}" placeholder="${f.g === 'F' ? 'مثل: مريم أحمد محمود' : 'مثل: يوسف أحمد محمود'}">
     <label for="r-age">العمر <small>(اختياري)</small></label><input id="r-age" inputmode="numeric" value="${esc(f.age)}" placeholder="بالسنوات" style="max-width:140px">
     <label for="r-city">المدينة أو الولاية</label><input id="r-city" list="cities" value="${esc(f.city)}" autocomplete="off"><datalist id="cities">${citiesOf().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <label for="r-q">المسجد ${f.g === 'F' ? '<small>(اختياري — نساء الفجر يصلّين في البيت)</small>' : ''}</label><div id="placebox"></div>
@@ -247,7 +255,7 @@ function renderReg(msg) {
     <button class="btn dark" id="r-go" type="submit" style="margin-top:18px">سجّل</button>
     <p class="err" id="r-err" ${msg ? '' : 'hidden'}>${esc(msg || '')}</p></form>`;
   const keep = () => { f.name = $('r-name').value; f.age = $('r-age').value; f.city = $('r-city').value.trim(); f.dial = $('r-dial').value; f.mobile = $('r-mobile').value; };
-  ['M', 'F'].forEach(g => $('g-' + g).onclick = () => { keep(); f.g = g; renderReg(); });
+  ['M', 'F'].forEach(g => $('g-' + g).onclick = () => { keep(); if (f.g !== g) f.place = f.place && f.place.id ? f.place : null; f.g = g; renderReg(); });
   $('r-city').oninput = () => { keep(); renderPlaces(); };
   $('rf').onsubmit = e => { e.preventDefault(); keep(); submitReg(); };
   renderPlaces();
