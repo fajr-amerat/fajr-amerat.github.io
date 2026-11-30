@@ -299,6 +299,27 @@ function regDone(token, name) {
 
 /* ───────────────────────── المدير ───────────────────────── */
 let A = null, aKey = store.get('fajr_admin_' + CODE, ''), aQ = '', aG = '', aPlace = '', aSort = 'p', aThr = null, aMsg = '';
+// 📘 الدليل مفتوحٌ أوّل مرّة على هذا الجهاز، ثم مطويٌّ ويُفتح باللمس
+let aGuide = !store.get('fajr_guide_seen_' + CODE, false);
+
+function guideHtml(c) {
+  const reg = BASE + (CODE === DEF_CODE ? '' : '?c=' + CODE);
+  return `<details class="card guide" id="guide"${aGuide ? ' open' : ''}><summary>دليل الاستخدام</summary>
+  <ol>
+    <li><b>أضِف المساجد قبل نشر الرابط.</b> في «المساجد» ← «إضافة مساجد»: اكتب المدينة، ثم اسم كل مسجدٍ في سطر، واضغط «إضافة المساجد». تظهر للأولياء فورًا، والمكرّر يُتخطّى.</li>
+    <li><b>انشر رابط التسجيل للأولياء</b> في مجموعات واتساب:
+      <div class="link">${esc(reg)}</div><button class="mini" id="g-copy" type="button">نسخ رابط التسجيل</button></li>
+    <li><b>الوليّ يسجّل طفله مرّةً واحدة</b>، فيصله رابطٌ خاصٌّ بطفله يعلّم منه كل صباح: صلّى، أو فاتته، أو له عذر. يُعلَّم اليوم أو الأمس فقط، والفائتة تُحسب ولا يبدأ العدّ من جديد.</li>
+    <li><b>من ضاع رابطه:</b> ابحث عنه في «المسجّلون» باسمه أو جواله، واضغط «نسخ رابطه» وأرسله لوليّه. ولو أعاد الوليّ التسجيل بالاسم والجوال نفسيهما وصله الرابط نفسه.</li>
+    <li><b>مساجد أضافها الأولياء:</b> تظهر في «تنتظر الاعتماد». اضغط «اعتماد» إن كان الاسم صحيحًا، أو اختر من «دمج في…» المسجدَ الصحيح إن كان مكرّرًا أو مكتوبًا بإملاءٍ آخر، فيُنقل أطفاله إليه.</li>
+    <li><b>المتابعة اليومية:</b> «علّموا اليوم» و«صلّوا فجر اليوم» في أعلى الصفحة، ومخطّط الصلاة يومًا بيوم. ومن قلّت صلاته: رتّب «المسجّلون» بالأكثر صلاة، وتواصل مع وليّه بلمس رقم جواله (يفتح واتساب).</li>
+    <li><b>تسجيلٌ خاطئ أو مكرّر:</b> «إخفاء» يُغلق رابطه ويُخرجه من الأعداد، و«إظهار» يعيده كما كان.</li>
+    <li><b>التكريم:</b> حرّك مؤشّر «مستحقّو التكريم» إلى الحدّ المعتمد فيظهر عددهم، ثم «تنزيل الكشف» يعطيك ملفًّا يُفتح في Excel بالأسماء والأعداد والجوالات. صفِّ بـ«بحث» والمسجد والمبادرة قبل التنزيل لكشفٍ جزئيّ.</li>
+    <li><b>إغلاق التسجيل</b> متى أردتم بزرّ «إغلاق التسجيل»، ويُفتح ثانيةً بالزرّ نفسه. ويُغلق تلقائيًّا بعد اليوم الأخير.</li>
+    <li><b>المفتاح أمانة:</b> من يملكه يرى جوالات الأولياء وروابط الأطفال، فلا تنشره. إن تسرّب فاطلب مفتاحًا جديدًا، فيبطل القديم فورًا.</li>
+  </ol>
+  <p class="muted">للدعم الفنّيّ: راسل مسؤول النظام في الوقفية.</p></details>`;
+}
 
 async function adminPage() {
   document.querySelector('main').classList.add('wide');
@@ -335,6 +356,7 @@ function renderAdmin() {
   const mx = Math.max(1, kids.length);
   app.innerHTML = `<h1>${esc(c.title)}</h1><div class="org">${esc(c.org || '')} · البداية ${esc(c.start)} · ${c.today < 1 ? 'لم تبدأ' : c.today > N ? 'انتهت' : 'اليوم ' + ar(c.today) + ' من ' + ar(N)}</div>
   ${aMsg ? `<p class="err" style="color:#ffd2c6">${esc(aMsg)}</p>` : ''}
+  ${guideHtml(c)}
   <div class="card">
     <div class="kpis"><div><b>${ar(kids.length)}</b><span>مسجّلون</span></div><div><b>${ar(m)}</b><span>رجال الفجر</span></div><div><b>${ar(kids.length - m)}</b><span>نساء الفجر</span></div>
     <div><b>${ar(marked)}</b><span>علّموا اليوم</span></div><div><b>${ar(todayRow.p)}</b><span>صلّوا فجر اليوم</span></div></div>
@@ -367,6 +389,9 @@ function renderAdmin() {
       <td class="acts"><button class="mini" data-cp="${esc(k.token)}">نسخ رابطه</button> <button class="mini ${k.active === 'Y' ? 'r' : 'y'}" data-hd="${k.id}" data-act="${k.active}">${k.active === 'Y' ? 'إخفاء' : 'إظهار'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">لا أحد بعد</td></tr>'}
     </tbody></table></div></div>`;
   aMsg = '';
+  store.set('fajr_guide_seen_' + CODE, true);
+  $('guide').ontoggle = e => { aGuide = e.target.open; };
+  $('g-copy').onclick = async e => { try { await navigator.clipboard.writeText(BASE + (CODE === DEF_CODE ? '' : '?c=' + CODE)); e.target.textContent = 'نُسخ ✓'; } catch { e.target.textContent = 'انسخه من الإطار أعلاه'; } };
   $('thr').oninput = e => { aThr = +e.target.value; renderAdmin(); $('thr').focus(); };
   $('a-reg').onclick = () => adminCall({ action: 'REG_OPEN', value: c.reg_open === 'Y' ? 'N' : 'Y' });
   $('a-csv').onclick = () => csv(rows);

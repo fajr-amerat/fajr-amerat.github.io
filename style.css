@@ -96,6 +96,14 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:8px;border-bottom:1px solid var(--line)}
 .bars div{flex:1;background:#7d5aa8;border-radius:3px 3px 0 0;min-height:1px;position:relative}
 .bars div.t{background:var(--gold)}
+.guide summary{font:700 19px "Reem Kufi",sans-serif;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::after{content:"اعرض";font:500 13px "IBM Plex Sans Arabic",sans-serif;color:#6b3fb8}
+.guide[open] summary::after{content:"اطوِ"}
+.guide ol{margin:12px 0 4px;padding-right:20px}
+.guide li{margin-bottom:10px;line-height:1.7}
+.guide li b{color:var(--violet)}
+.guide .link{margin:6px 0}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}
