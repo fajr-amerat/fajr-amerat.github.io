@@ -21,9 +21,38 @@ input:focus,select:focus,textarea:focus{outline:2px solid #7d5aa8;outline-offset
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .seg button{border:1px solid #cfc5ea;background:#fff;border-radius:12px;padding:10px;font:500 15px "IBM Plex Sans Arabic",sans-serif;cursor:pointer;color:var(--ink);min-height:46px}
 .seg button[aria-pressed=true]{background:var(--violet);color:#fff;border-color:var(--violet)}
-.seg.pick button{display:flex;flex-direction:column;gap:2px;padding:14px 8px;min-height:72px}
-.seg.pick b{font:700 19px "Reem Kufi",sans-serif}
-.seg.pick small{font-size:12px;opacity:.8;font-weight:400}
+/* الترويسة */
+.hero{padding:6px 2px 4px}
+.hero h1{font-size:clamp(30px,8vw,40px);word-spacing:.18em;margin:2px 0 10px}
+.hero .org{font-size:13px;opacity:.85}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 12px;font-size:13px;white-space:nowrap}
+/* اختيار المبادرة */
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.pick button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:16px 8px 14px;border:2px solid #ddd5f2;border-radius:18px;background:#fff;color:var(--ink);cursor:pointer;font-family:inherit;transition:border-color .15s,transform .1s}
+.pick button:active{transform:scale(.98)}
+.pick svg{width:46px;height:46px;color:#7d5aa8}
+.pick b{font:700 20px "Reem Kufi",sans-serif}
+.pick small{font-size:12px;color:var(--soft);line-height:1.5}
+.pick button[aria-pressed=true]{border-color:var(--violet);background:#f3effd}
+.pick button[aria-pressed=true] svg{color:var(--violet)}
+.pick button[aria-pressed=true]::after{content:"✓";position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#2a1d00;font-weight:700;font-size:14px;line-height:24px}
+/* بطاقة الإعلان */
+.pcard{display:block;width:100%;padding:0;border:0;border-radius:22px;overflow:hidden;margin-top:14px;cursor:pointer;position:relative;background:#2a1b63;text-align:right;font-family:inherit}
+.pcard img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+.pcard.small img{aspect-ratio:16/6}
+.pbar{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:28px 14px 12px;background:linear-gradient(transparent,rgba(20,12,50,.92) 55%);color:#fff}
+.pbar b{font:700 16px "Reem Kufi",sans-serif}
+.pbar span{font-size:13px;background:var(--gold);color:#2a1d00;border-radius:999px;padding:4px 12px;white-space:nowrap;font-weight:500}
+/* نافذة الصورة */
+.lb{position:fixed;inset:0;z-index:50;background:#0d0822;display:flex;flex-direction:column}
+.lb[hidden]{display:none}
+.lb-top{display:flex;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 8px}
+.lb-top button{border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font:500 15px "IBM Plex Sans Arabic",sans-serif;min-width:44px;min-height:44px;padding:0 16px;cursor:pointer}
+.lb-s{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;display:block}
+.lb-s img{display:block;width:100%;height:auto;margin:0 auto}
+.lb-hint{text-align:center;font-size:12px;opacity:.7;margin:6px 0 calc(env(safe-area-inset-bottom,0px) + 8px)}
+input.bad{border-color:#c2452b;outline:2px solid rgba(194,69,43,.25)}
 .phone{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px}
 .phone input{direction:ltr;text-align:left}
 .list{border:1px solid #cfc5ea;border-radius:12px;background:#fff;margin-top:6px;max-height:210px;overflow-y:auto}

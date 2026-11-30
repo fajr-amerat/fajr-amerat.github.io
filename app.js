@@ -193,9 +193,14 @@ async function regPage() {
 
 function head() {
   const c = C.campaign, s = dayDate(c.start, 1);
-  return `<h1>${esc(c.title)}</h1><div class="org">${esc(c.org || '')}</div>
-  <p class="meta" style="margin:8px 0 0">أربعون فجرًا متتالية تبدأ فجر ${esc(fmtG.format(s))} (${esc(hijri(s))})</p>`;
+  const when = c.today < 1 ? `يبدأ فجر ${fmtG.format(s)}` : c.today > c.days ? 'انتهت المبادرة' : `اليوم ${ar(c.today)} من ${ar(c.days)}`;
+  return `<header class="hero"><div class="org">${esc(c.org || '')}</div><h1>${esc(c.title)}</h1>
+  <div class="chips"><span>${esc(when)}</span><span>${ar(c.days)} فجرًا متتالية</span>${c.today < 1 ? `<span>${esc(hijri(s))}</span>` : ''}</div></header>`;
 }
+const ICON = {
+  M: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c-1 3-4 4-4 7a4 4 0 0 0 8 0c0-3-3-4-4-7z" fill="currentColor"/><path d="M10 40V26a14 12 0 0 1 28 0v14z" fill="currentColor" opacity=".85"/><rect x="20" y="31" width="8" height="9" rx="4" fill="#fff" opacity=".9"/><rect x="4" y="18" width="3" height="22" fill="currentColor"/><rect x="41" y="18" width="3" height="22" fill="currentColor"/><rect x="2" y="40" width="44" height="3" rx="1" fill="currentColor"/></svg>',
+  F: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 22 24 9l16 13v19H8z" fill="currentColor" opacity=".85"/><path d="M27 15a7 7 0 1 0 6 9 5.5 5.5 0 1 1-6-9z" fill="#fff" opacity=".9"/><rect x="19" y="30" width="10" height="11" rx="2" fill="#fff" opacity=".9"/><rect x="4" y="40" width="40" height="3" rx="1" fill="currentColor"/></svg>'
+};
 
 // 📜 إعلان المبادرة وتعليماتها (من الوقفية): ظاهرٌ قبل التسجيل، ومطويٌّ لمن سجّل
 //    لكل مبادرةٍ إعلانها: رجال الفجر (المسجد) · نساء الفجر (البيت في وقتها)
@@ -205,19 +210,63 @@ const POSTER = {
   F: { src: 'poster_f.jpg', t: 'عن مبادرة نساء الفجر',
        alt: 'مبادرة نساء الفجر: أربعون صلاة فجر في وقتها لطالبات المدارس من الصف الأول إلى الثاني عشر في ولاية العامرات، وتكريم الطالبات الملتزمات' }
 };
+// بطاقةٌ مضغوطة: رأس الإعلان + «اقرأ التعليمات كاملة» ⇒ نافذةٌ فوق الصفحة (لا صفحةٌ جديدة)
 function posterHtml(open, g) {
   const p = POSTER[g] || POSTER.M;
-  const img = `<a href="${p.src}" target="_blank" rel="noopener" class="poster"><img src="${p.src}?v=1" width="1080" height="1350" loading="lazy" alt="${esc(p.alt)}"></a>
-    <p class="muted" style="text-align:center;margin:6px 0 0">المس الصورة لتكبيرها</p>`;
-  return open ? `<div class="card" style="padding:10px">${img}</div>`
-    : `<details class="card guide" style="padding:12px 16px"><summary>${p.t}</summary><div style="margin-top:10px">${img}</div></details>`;
+  return `<button type="button" class="pcard${open ? '' : ' small'}" data-poster="${g === 'F' ? 'F' : 'M'}" aria-label="${esc(p.t)}">
+    <img src="${p.src}?v=1" alt="" loading="lazy"><span class="pbar"><b>${p.t}</b><span>اقرأ التعليمات كاملة ‹</span></span></button>`;
 }
+function bindPosters() {
+  app.querySelectorAll('[data-poster]').forEach(b => b.onclick = () => { const p = POSTER[b.dataset.poster]; openLightbox(p.src + '?v=1', p.alt); });
+}
+
+/* نافذة الصورة: تكبيرٌ بإصبعين أو بلمستين أو بالزرّ، و«رجوع» الجوال يغلقها */
+let lb = null;
+function openLightbox(src, alt) {
+  if (!lb) {
+    lb = document.createElement('div');
+    lb.className = 'lb'; lb.hidden = true;
+    lb.innerHTML = `<div class="lb-top"><button type="button" id="lb-z">تكبير</button><button type="button" id="lb-x" aria-label="إغلاق">✕</button></div>
+      <div class="lb-s" id="lb-s"><img id="lb-img" alt=""></div><p class="lb-hint">كبّر بإصبعين أو المس مرّتين</p>`;
+    document.body.appendChild(lb);
+    const s = $('lb-s'), img = $('lb-img');
+    let w = 100, d0 = 0, w0 = 100;
+    const setW = (v, cx, cy) => {
+      const old = w; w = Math.max(100, Math.min(400, v));
+      const r = s.getBoundingClientRect(), fx = (s.scrollLeft + (cx ?? r.width / 2)) / s.scrollWidth, fy = (s.scrollTop + (cy ?? r.height / 2)) / s.scrollHeight;
+      img.style.width = w + '%';
+      s.scrollLeft = fx * s.scrollWidth - (cx ?? r.width / 2); s.scrollTop = fy * s.scrollHeight - (cy ?? r.height / 2);
+      $('lb-z').textContent = w > 100 ? 'تصغير' : 'تكبير';
+      return old;
+    };
+    lb.reset = () => setW(100);
+    $('lb-z').onclick = () => setW(w > 100 ? 100 : 220);
+    img.ondblclick = e => { const r = s.getBoundingClientRect(); setW(w > 100 ? 100 : 220, e.clientX - r.left, e.clientY - r.top); };
+    s.addEventListener('touchstart', e => { if (e.touches.length === 2) { d0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); w0 = w; } }, { passive: true });
+    s.addEventListener('touchmove', e => {
+      if (e.touches.length !== 2 || !d0) return;
+      e.preventDefault();
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY), r = s.getBoundingClientRect();
+      setW(w0 * d / d0, (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top);
+    }, { passive: false });
+    s.addEventListener('touchend', () => { d0 = 0; });
+    $('lb-x').onclick = () => history.state && history.state.lb ? history.back() : closeLightbox();
+    lb.onclick = e => { if (e.target === lb || e.target === s) $('lb-x').click(); };
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !lb.hidden) $('lb-x').click(); });
+    addEventListener('popstate', () => { if (!lb.hidden) closeLightbox(); });
+  }
+  $('lb-img').src = src; $('lb-img').alt = alt || '';
+  lb.reset(); lb.hidden = false; document.body.style.overflow = 'hidden';
+  try { history.pushState({ lb: 1 }, ''); } catch {}
+}
+function closeLightbox() { if (lb) { lb.hidden = true; document.body.style.overflow = ''; } }
 
 function homeList(mine) {
   const gs = [...new Set(mine.map(k => k.g || 'M'))].sort().reverse();
   app.innerHTML = `${head()}${gs.map(g => posterHtml(false, g)).join('')}<div class="card"><h2>أبناؤنا</h2><p class="muted">المسجّلون من هذا الجوال — اضغط الاسم لفتح صفحته</p>
     <div class="kids">${mine.map(k => `<a href="${esc(BASE)}?k=${esc(k.t)}"><span>${esc(k.n)}</span><span>‹</span></a>`).join('')}</div>
     <a class="btn dark" style="margin-top:14px" href="${esc(BASE)}?c=${esc(CODE)}&new=1">سجّل ابنًا أو ابنةً أخرى</a></div>`;
+  bindPosters();
 }
 
 function citiesOf() {
@@ -235,15 +284,17 @@ function renderReg(msg) {
   const late = c.today > 1 ? `<p class="muted">المبادرة بدأت؛ ما فات قبل التسجيل يُحسب من الأربعين.</p>` : '';
   const seen = store.get('fajr_kids', []).length > 0;
   // ① الاختيار أوّلًا ⇒ ② إعلان المبادرة المختارة ⇒ ③ النموذج
-  const choose = `<div class="card"><h2>في أيّ مبادرةٍ تسجّل؟</h2>
-    <div class="seg pick"><button type="button" id="g-M" aria-pressed="${f.g === 'M'}"><b>رجال الفجر</b><small>للأبناء · الصلاة في المسجد</small></button>
-    <button type="button" id="g-F" aria-pressed="${f.g === 'F'}"><b>نساء الفجر</b><small>للبنات · الصلاة في وقتها</small></button></div></div>`;
+  const choose = `<section class="card"><h2>في أيّ مبادرةٍ تسجّل؟</h2>
+    <div class="pick">
+      <button type="button" id="g-M" aria-pressed="${f.g === 'M'}">${ICON.M}<b>رجال الفجر</b><small>للأبناء · الصلاة جماعةً في المسجد</small></button>
+      <button type="button" id="g-F" aria-pressed="${f.g === 'F'}">${ICON.F}<b>نساء الفجر</b><small>للبنات · الصلاة في وقتها بالبيت</small></button>
+    </div></section>`;
   if (!f.g) {
     app.innerHTML = `${head()}${choose}`;
-    ['M', 'F'].forEach(g => $('g-' + g).onclick = () => { f.g = g; renderReg(); });
+    ['M', 'F'].forEach(g => $('g-' + g).onclick = () => { f.g = g; renderReg(); setTimeout(() => $('rf')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); });
     return;
   }
-  app.innerHTML = `${head()}${choose}${posterHtml(!seen, f.g)}<form class="card" id="rf" novalidate>
+  app.innerHTML = `${head()}${choose}${posterHtml(true, f.g)}<form class="card" id="rf" novalidate>
     <h2>تسجيل ${f.g === 'F' ? 'طالبة في نساء الفجر' : 'طالبٍ في رجال الفجر'}</h2><p class="muted" style="margin:0">يملؤه وليّ الأمر مرّةً واحدة، ثم يصله رابط الصفحة الخاصّة</p>${late}
     <label for="r-name">${f.g === 'F' ? 'اسم الطالبة كاملًا' : 'اسم الطالب كاملًا'}</label><input id="r-name" autocomplete="name" value="${esc(f.name)}" placeholder="${f.g === 'F' ? 'مثل: مريم بنت أحمد بن محمود العمانية' : 'مثل: محمد بن أحمد بن محمود العماني'}">
     <label for="r-age">العمر</label><input id="r-age" inputmode="numeric" value="${esc(f.age)}" placeholder="بالسنوات" style="max-width:140px">
@@ -258,6 +309,7 @@ function renderReg(msg) {
   ['M', 'F'].forEach(g => $('g-' + g).onclick = () => { keep(); f.g = g; renderReg(); });
   $('r-city').oninput = () => { keep(); renderPlaces(); };
   $('rf').onsubmit = e => { e.preventDefault(); keep(); submitReg(); };
+  bindPosters();
   renderPlaces();
 }
 
@@ -287,13 +339,18 @@ function renderPlaces() {
 let regBusy = false;
 async function submitReg() {
   if (regBusy) return;
-  const err = m => { const e = $('r-err'); e.textContent = m; e.hidden = false; };
-  if (f.name.trim().split(/\s+/).length < 3) return err(f.g === 'F' ? 'اكتب اسم الطالبة كاملًا' : 'اكتب اسم الطالب كاملًا');
+  const err = (m, id) => {
+    const e = $('r-err'); e.textContent = m; e.hidden = false;
+    const fld = id && $(id);
+    if (fld) { fld.scrollIntoView({ behavior: 'smooth', block: 'center' }); fld.focus({ preventScroll: true }); fld.classList.add('bad'); fld.addEventListener('input', () => fld.classList.remove('bad'), { once: true }); }
+    else e.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  if (f.name.trim().split(/\s+/).length < 3) return err(f.g === 'F' ? 'اكتب اسم الطالبة كاملًا' : 'اكتب اسم الطالب كاملًا', 'r-name');
   const age = Number(String(f.age).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-  if (!Number.isInteger(age) || age < 3 || age > 25) return err('اكتب العمر بالسنوات');
-  if (f.city.length < 2) return err('اكتب المدينة أو الولاية');
-  if (!f.place && f.g === 'M') return err('اختر المسجد، أو اكتب اسمه في البحث واضغط «مسجدٌ آخر»');
-  if (f.mobile.replace(/\D/g, '').length < 6) return err('اكتب جوال وليّ الأمر');
+  if (!f.age || !Number.isInteger(age) || age < 3 || age > 25) return err('اكتب العمر بالسنوات', 'r-age');
+  if (f.city.length < 2) return err('اكتب المدينة أو الولاية', 'r-city');
+  if (!f.place && f.g === 'M') return err('اختر المسجد، أو اكتب اسمه في البحث واضغط «مسجدٌ آخر»', 'r-q');
+  if (f.mobile.replace(/\D/g, '').length < 6) return err('اكتب جوال وليّ الأمر', 'r-mobile');
   regBusy = true; $('r-go').disabled = true; $('r-go').textContent = 'جارٍ التسجيل…';
   if (f.g === 'F') f.place = null;
   try {
