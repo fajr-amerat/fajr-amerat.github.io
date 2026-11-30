@@ -245,7 +245,7 @@ function renderReg(msg) {
   }
   app.innerHTML = `${head()}${choose}${posterHtml(!seen, f.g)}<form class="card" id="rf" novalidate>
     <h2>تسجيل ${f.g === 'F' ? 'طالبة في نساء الفجر' : 'طالبٍ في رجال الفجر'}</h2><p class="muted" style="margin:0">يملؤه وليّ الأمر مرّةً واحدة، ثم يصله رابط الصفحة الخاصّة</p>${late}
-    <label for="r-name">الاسم ثلاثيًّا</label><input id="r-name" autocomplete="off" value="${esc(f.name)}" placeholder="${f.g === 'F' ? 'مثل: مريم أحمد محمود' : 'مثل: يوسف أحمد محمود'}">
+    <label for="r-name">${f.g === 'F' ? 'اسم الطالبة كاملًا' : 'اسم الطالب كاملًا'}</label><input id="r-name" autocomplete="name" value="${esc(f.name)}" placeholder="${f.g === 'F' ? 'مثل: مريم أحمد محمود سالم' : 'مثل: يوسف أحمد محمود سالم'}">
     <label for="r-age">العمر <small>(اختياري)</small></label><input id="r-age" inputmode="numeric" value="${esc(f.age)}" placeholder="بالسنوات" style="max-width:140px">
     <label for="r-city">المدينة أو الولاية</label><input id="r-city" list="cities" value="${esc(f.city)}" autocomplete="off"><datalist id="cities">${citiesOf().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     ${f.g === 'M' ? '<label for="r-q">المسجد الذي يصلّي فيه الفجر</label><div id="placebox"></div>' : ''}
@@ -288,7 +288,7 @@ let regBusy = false;
 async function submitReg() {
   if (regBusy) return;
   const err = m => { const e = $('r-err'); e.textContent = m; e.hidden = false; };
-  if (f.name.trim().split(/\s+/).length < 3) return err('اكتب اسم الطفل ثلاثيًّا على الأقل');
+  if (f.name.trim().split(/\s+/).length < 3) return err(f.g === 'F' ? 'اكتب اسم الطالبة كاملًا' : 'اكتب اسم الطالب كاملًا');
   if (f.city.length < 2) return err('اكتب المدينة أو الولاية');
   if (!f.place && f.g === 'M') return err('اختر المسجد، أو اكتب اسمه في البحث واضغط «مسجدٌ آخر»');
   if (f.mobile.replace(/\D/g, '').length < 6) return err('اكتب جوال وليّ الأمر');
