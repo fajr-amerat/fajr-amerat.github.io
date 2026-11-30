@@ -351,7 +351,8 @@ async function submitReg() {
     if (fld) { fld.scrollIntoView({ behavior: 'smooth', block: 'center' }); fld.focus({ preventScroll: true }); fld.classList.add('bad'); fld.addEventListener('input', () => fld.classList.remove('bad'), { once: true }); }
     else e.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
-  if (f.name.trim().split(/\s+/).length < 3) return err(f.g === 'F' ? 'اكتب اسم الطالبة كاملًا' : 'اكتب اسم الطالب كاملًا', 'r-name');
+  const parts = f.name.trim().split(/\s+/);
+  if (parts.length < 3 || parts.some(w => w.length < 2)) return err(f.g === 'F' ? 'اكتب اسم الطالبة كاملًا' : 'اكتب اسم الطالب كاملًا', 'r-name');
   const age = Number(String(f.age).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
   if (!f.age || !Number.isInteger(age) || age < 3 || age > 25) return err('اكتب العمر بالسنوات', 'r-age');
   if (f.city.length < 2) return err('اكتب المدينة أو الولاية', 'r-city');
@@ -393,7 +394,7 @@ function regDone(token, name) {
 }
 
 /* ───────────────────────── المدير ───────────────────────── */
-let A = null, aKey = store.get('fajr_admin_' + CODE, ''), aQ = '', aG = '', aPlace = '', aSort = 'p', aThr = null, aMsg = '';
+let A = null, aKey = store.get('fajr_admin_' + CODE, ''), aQ = '', aG = '', aPlace = '', aSort = 'p', aThr = null, aMsg = '', aHidden = false;
 // 📘 الدليل مفتوحٌ أوّل مرّة على هذا الجهاز، ثم مطويٌّ ويُفتح باللمس
 let aGuide = !store.get('fajr_guide_seen_' + CODE, false);
 
@@ -445,7 +446,8 @@ function renderAdmin() {
   const marked = todayRow.p + todayRow.m + todayRow.e;
   const elig = kids.filter(k => k.p >= aThr).length;
   const approved = A.places.filter(p => p.status === 'A'), pending = A.places.filter(p => p.status === 'P');
-  let rows = A.kids.filter(k => (!aQ || k.name.includes(aQ) || String(k.mobile).includes(aQ)) && (!aG || k.g === aG) && (!aPlace || String(k.place_id) === aPlace));
+  const nHidden = A.kids.filter(k => k.active !== 'Y').length;
+  let rows = A.kids.filter(k => (aHidden ? k.active !== 'Y' : k.active === 'Y') && (!aQ || k.name.includes(aQ) || String(k.mobile).includes(aQ)) && (!aG || k.g === aG) && (!aPlace || String(k.place_id) === aPlace));
   rows.sort(aSort === 'p' ? (a, b) => b.p - a.p || a.name.localeCompare(b.name, 'ar') : (a, b) => a.name.localeCompare(b.name, 'ar'));
   const days = []; for (let i = 1; i <= T; i++) days.push(A.daily.find(d => d.d === i) || { d: i, p: 0 });
   const mx = Math.max(1, kids.length);
@@ -476,7 +478,8 @@ function renderAdmin() {
     <div class="tools"><input id="f-q" placeholder="بحث بالاسم أو الجوال" value="${esc(aQ)}">
       <select id="f-g"><option value="">الجميع</option><option value="M"${aG === 'M' ? ' selected' : ''}>رجال الفجر</option><option value="F"${aG === 'F' ? ' selected' : ''}>نساء الفجر</option></select>
       <select id="f-p"><option value="">كل المساجد</option>${approved.concat(pending).map(p => `<option value="${p.id}"${aPlace === String(p.id) ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
-      <select id="f-s"><option value="p">الأكثر صلاة</option><option value="n"${aSort === 'n' ? ' selected' : ''}>بالاسم</option></select></div>
+      <select id="f-s"><option value="p">الأكثر صلاة</option><option value="n"${aSort === 'n' ? ' selected' : ''}>بالاسم</option></select>
+      ${nHidden ? `<button type="button" class="mini" id="f-h">${aHidden ? 'رجوع إلى المسجّلين' : 'المخفيّون (' + ar(nHidden) + ')'}</button>` : ''}</div>
     <div class="scroll"><table class="stack"><thead><tr><th>الاسم</th><th>المسجد</th><th>صلّى</th><th>فاتته</th><th>عذر</th><th>الجوال</th><th>الرابط</th><th></th></tr></thead><tbody>
     ${rows.map(k => `<tr style="${k.active === 'Y' ? '' : 'opacity:.45'}"><td class="nm">${esc(k.name)}<br><small class="muted">${k.g === 'F' ? 'نساء الفجر' : 'رجال الفجر'}${k.age ? ' · ' + ar(k.age) + ' سنة' : ''}</small></td><td data-l="المسجد">${esc(k.place || '—')}</td>
       <td class="n" data-l="صلّى"><b>${ar(k.p)}</b></td><td class="n" data-l="فاتته">${ar(k.m)}</td><td class="n" data-l="عذر">${ar(k.e)}</td>
@@ -516,6 +519,7 @@ function renderAdmin() {
   $('f-g').onchange = e => { aG = e.target.value; renderAdmin(); };
   $('f-p').onchange = e => { aPlace = e.target.value; renderAdmin(); };
   $('f-s').onchange = e => { aSort = e.target.value; renderAdmin(); };
+  if ($('f-h')) $('f-h').onclick = () => { aHidden = !aHidden; renderAdmin(); };
 }
 function csv(rows) {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
