@@ -248,21 +248,23 @@ function renderReg(msg) {
     <label for="r-name">الاسم ثلاثيًّا</label><input id="r-name" autocomplete="off" value="${esc(f.name)}" placeholder="${f.g === 'F' ? 'مثل: مريم أحمد محمود' : 'مثل: يوسف أحمد محمود'}">
     <label for="r-age">العمر <small>(اختياري)</small></label><input id="r-age" inputmode="numeric" value="${esc(f.age)}" placeholder="بالسنوات" style="max-width:140px">
     <label for="r-city">المدينة أو الولاية</label><input id="r-city" list="cities" value="${esc(f.city)}" autocomplete="off"><datalist id="cities">${citiesOf().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
-    <label for="r-q">المسجد ${f.g === 'F' ? '<small>(اختياري — نساء الفجر يصلّين في البيت)</small>' : ''}</label><div id="placebox"></div>
+    ${f.g === 'M' ? '<label for="r-q">المسجد الذي يصلّي فيه الفجر</label><div id="placebox"></div>' : ''}
     <label for="r-mobile">جوال وليّ الأمر</label>
     <div class="phone"><select id="r-dial" aria-label="مفتاح الدولة">${C.dials.map(d => `<option value="${esc(d.dial)}"${d.dial === f.dial ? ' selected' : ''}>+${esc(d.dial)} ${esc(d.name)}</option>`).join('')}</select>
     <input id="r-mobile" inputmode="tel" autocomplete="tel" value="${esc(f.mobile)}" placeholder="9xxxxxxx"></div>
     <button class="btn dark" id="r-go" type="submit" style="margin-top:18px">سجّل</button>
     <p class="err" id="r-err" ${msg ? '' : 'hidden'}>${esc(msg || '')}</p></form>`;
   const keep = () => { f.name = $('r-name').value; f.age = $('r-age').value; f.city = $('r-city').value.trim(); f.dial = $('r-dial').value; f.mobile = $('r-mobile').value; };
-  ['M', 'F'].forEach(g => $('g-' + g).onclick = () => { keep(); if (f.g !== g) f.place = f.place && f.place.id ? f.place : null; f.g = g; renderReg(); });
+  ['M', 'F'].forEach(g => $('g-' + g).onclick = () => { keep(); f.g = g; renderReg(); });
   $('r-city').oninput = () => { keep(); renderPlaces(); };
   $('rf').onsubmit = e => { e.preventDefault(); keep(); submitReg(); };
   renderPlaces();
 }
 
+// 🕌 المسجد لرجال الفجر وحدهم — نساء الفجر يصلّين في البيت فلا يُسألن عنه
 function renderPlaces() {
   const box = $('placebox');
+  if (!box) return;
   if (f.place) {
     box.innerHTML = `<span class="chip">${esc(f.place.name)}${f.place.id ? '' : ' <small>(جديد، ينتظر الاعتماد)</small>'} <button type="button" id="p-chg">تغيير</button></span>`;
     $('p-chg').onclick = () => { f.place = null; renderPlaces(); $('r-q')?.focus(); };
@@ -291,6 +293,7 @@ async function submitReg() {
   if (!f.place && f.g === 'M') return err('اختر المسجد، أو اكتب اسمه في البحث واضغط «مسجدٌ آخر»');
   if (f.mobile.replace(/\D/g, '').length < 6) return err('اكتب جوال وليّ الأمر');
   regBusy = true; $('r-go').disabled = true; $('r-go').textContent = 'جارٍ التسجيل…';
+  if (f.g === 'F') f.place = null;
   try {
     const j = await api('c/' + CODE + '/register', {
       name: f.name, gender: f.g, age: f.age, country: C.campaign.country, city: f.city,
@@ -301,7 +304,8 @@ async function submitReg() {
     const mine = store.get('fajr_kids', []);
     if (!mine.some(x => x.t === token)) mine.push({ t: token, n: name, g: f.g });
     store.set('fajr_kids', mine);
-    store.set('fajr_last', { g: f.g, city: f.city, place: f.place && f.place.id ? f.place : null, dial: f.dial, mobile: f.mobile });
+    const last = store.get('fajr_last', {});
+    store.set('fajr_last', { city: f.city, place: f.place && f.place.id ? f.place : (f.g === 'F' ? last.place || null : null), dial: f.dial, mobile: f.mobile });
     regDone(token, name);
   } catch (e) { err(e.message); }
   regBusy = false;
