@@ -161,6 +161,17 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 #f-tools input{flex:1 1 100%}
 #f-tools select{flex:1 1 40%;min-width:0}
 .stack td.nm::before,.stack td.acts::before{content:none}}
+.arow{display:flex;align-items:center;gap:10px;margin:8px 0 12px;color:#d9cdf3;font-size:13px}
+.arow .mini{padding:7px 14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#2e2163;border-radius:16px;padding:5px;margin:0 0 12px;position:sticky;top:6px;z-index:15;box-shadow:0 4px 14px rgba(10,3,30,.45)}
+.tabs button{border:0;border-radius:12px;padding:11px 6px;background:transparent;color:#efe8ff;font:600 15px "IBM Plex Sans Arabic",sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.tabs button small{font-size:12px;opacity:.8}
+.tabs button i{font-style:normal;font-size:11.5px;background:#f0c05a;color:#3b2470;border-radius:999px;padding:1px 7px}
+.tabs button[aria-selected="true"]{background:#fff;color:#3b2470;box-shadow:0 2px 8px rgba(20,5,50,.25)}
+h3.sub{font-size:15px;margin:16px 0 6px}
+.plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px}
+.plist li{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid #eee8fb;font-size:14px}
+.plist b{color:var(--violet);min-width:2ch;text-align:left}
 .more{display:block;width:100%;margin-top:4px;padding:10px}
 .ftop{position:fixed;bottom:16px;left:16px;z-index:20;border:0;border-radius:999px;padding:10px 16px;background:#3b2470;color:#fff;font:600 14px "IBM Plex Sans Arabic",sans-serif;box-shadow:0 6px 18px rgba(30,10,70,.35);cursor:pointer}
 .ftop[hidden]{display:none}

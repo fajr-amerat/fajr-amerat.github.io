@@ -445,7 +445,7 @@ function regDone(token, name) {
 let A = null, aKey = store.get('fajr_admin_' + CODE, ''), aQ = '', aG = '', aPlace = '', aSort = 'p', aThr = null, aMsg = '', aHidden = false, aDup = false;
 // قائمة المسجّلين صفحاتٌ: 40 ثم «اعرض آخرين» — وكل تغييرٍ في البحث أو التصفية يعيدها إلى 40
 const PAGE = 40;
-let aLim = PAGE;
+let aLim = PAGE, aAt = null, aTab = store.get('fajr_admin_tab', 'kids') === 'places' ? 'places' : 'kids';
 // مفتاح الشخص: الاسم الأوّل واسم الأب بعد التوحيد — يطابق name_key في QMC_FAJR_PKG حرفًا بحرف
 function nameNorm(s) {
   let l = String(s || '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْـ]/g, '');
@@ -498,6 +498,7 @@ async function adminCall(extra) {
     A = await api('admin/' + CODE, Object.assign({ key: aKey, action: '' }, extra));
     store.set('fajr_admin_' + CODE, aKey);
     if (aThr === null) aThr = A.campaign.days;
+    aAt = new Date();
     renderAdmin();
   } catch (e) {
     if (/مفتاح/.test(e.message)) { store.set('fajr_admin_' + CODE, ''); aKey = ''; return adminLogin(e.message); }
@@ -521,6 +522,7 @@ function renderAdmin() {
   const days = []; for (let i = 1; i <= T; i++) days.push(A.daily.find(d => d.d === i) || { d: i, p: 0 });
   const mx = Math.max(1, kids.length);
   app.innerHTML = `<h1>${esc(c.title)}</h1><div class="org">${esc(c.org || '')} · البداية ${esc(c.start)} · ${c.today < 1 ? 'لم تبدأ' : c.today > N ? 'انتهت' : 'اليوم ' + ar(c.today) + ' من ' + ar(N)}</div>
+  <div class="arow"><button type="button" class="mini y" id="a-ref">↻ تحديث</button><span>آخر تحديث ${aAt ? aAt.toLocaleTimeString('ar-u-nu-latn', { hour: 'numeric', minute: '2-digit' }) : ''}</span></div>
   ${aMsg ? `<p class="err" style="color:#ffd2c6">${esc(aMsg)}</p>` : ''}
   ${guideHtml(c)}
   <div class="card">
@@ -535,15 +537,19 @@ function renderAdmin() {
         <div class="bars">${days.map(d => `<div class="${d.d === c.today ? 't' : ''}" style="height:${(d.p / mx * 100).toFixed(1)}%" title="اليوم ${d.d}: ${d.p}"></div>`).join('') || '<span class="muted">لم تبدأ بعد</span>'}</div></div>
     </div>
   </div>
-  <div class="card"><h2>المساجد</h2>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="kids" aria-selected="${aTab === 'kids'}">المسجّلون <small>${ar(kids.length)}</small></button>
+    <button type="button" role="tab" data-tab="places" aria-selected="${aTab === 'places'}">المساجد <small>${ar(approved.length)}</small>${pending.length ? `<i>${ar(pending.length)} تنتظر</i>` : ''}</button></div>
+  ${aTab === 'places' ? `<div class="card"><h2>المساجد</h2>
     ${pending.length ? `<p class="muted">أضافها الأولياء وتنتظر الاعتماد (${ar(pending.length)}):</p>` + pending.map(p => `<div class="pend"><span>${esc(p.name)} <small class="muted">· ${esc(p.city)} · ${ar(p.kids)}</small></span>
       <span class="a"><button class="mini y" data-ap="${p.id}">اعتماد</button><select data-mg="${p.id}"><option value="">دمج في…</option>${approved.map(x => `<option value="${x.id}">${esc(x.name)} · ${esc(x.city)}</option>`).join('')}</select></span></div>`).join('') : '<p class="muted">لا مساجد تنتظر الاعتماد.</p>'}
     <form id="a-add" style="margin-top:12px"><b>إضافة مساجد</b> <span class="muted">— اسم كل مسجدٍ في سطر، وتُعتمد مباشرة</span>
       <input id="a-city" placeholder="المدينة أو الولاية" value="${esc(c.city || '')}" style="margin-top:6px">
       <textarea id="a-pnames" placeholder="جامع العامرات الكبير&#10;مسجد الرحمة&#10;…" style="margin-top:6px;min-height:110px"></textarea>
       <button class="mini y" id="a-addbtn" style="margin-top:6px">إضافة المساجد</button></form>
-    <p class="muted">المعتمدة: ${ar(approved.length)} — ${approved.map(p => esc(p.name) + ' (' + ar(p.kids) + ')').join('، ') || 'لا شيء بعد'}</p></div>
-  <div class="card"><h2>المسجّلون</h2>
+    <h3 class="sub">المعتمدة (${ar(approved.length)}) <span class="muted">— بعدد المسجّلين عليها</span></h3>
+    ${approved.length ? `<ul class="plist">${approved.slice().sort((a, b) => b.kids - a.kids || a.name.localeCompare(b.name, 'ar')).map(p => `<li><span>${esc(p.name)}</span><b>${ar(p.kids)}</b></li>`).join('')}</ul>` : '<p class="muted">لا شيء بعد</p>'}</div>` : ''}
+  ${aTab === 'kids' ? `<div class="card"><h2>المسجّلون</h2>
     <div class="tools" id="f-tools"><input id="f-q" placeholder="بحث بالاسم أو الجوال" value="${esc(aQ)}">
       <select id="f-g"><option value="">الجميع</option><option value="M"${aG === 'M' ? ' selected' : ''}>رجال الفجر</option><option value="F"${aG === 'F' ? ' selected' : ''}>نساء الفجر</option></select>
       <select id="f-p"><option value="">كل المساجد</option>${approved.concat(pending).map(p => `<option value="${p.id}"${aPlace === String(p.id) ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
@@ -559,7 +565,7 @@ function renderAdmin() {
       <td class="acts"><a class="mini" href="https://wa.me/${esc(k.mobile)}?text=${encodeURIComponent('السلام عليكم، هذا رابط صفحة ' + k.name + ' في ' + c.title + '، يعلّم منه صلاة الفجر كل صباح:\n' + BASE + '?k=' + k.token)}">أرسل رابطه لوليّه</a> <button class="mini" data-cp="${esc(k.token)}">نسخ رابطه</button> <button class="mini ${k.active === 'Y' ? 'r' : 'y'}" data-hd="${k.id}" data-act="${k.active}">${k.active === 'Y' ? 'إخفاء' : 'إظهار'}</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">لا أحد بعد</td></tr>'}
     </tbody></table></div>
     ${rows.length > aLim ? `<button type="button" class="mini y more" id="f-more">اعرض ${ar(Math.min(PAGE, rows.length - aLim))} آخرين (بقي ${ar(rows.length - aLim)})</button>` : ''}</div>
-  <button type="button" class="ftop" id="f-top" hidden>↑ البحث</button>`;
+  <button type="button" class="ftop" id="f-top" hidden>↑ البحث</button>` : ''}`;
   aMsg = '';
   store.set('fajr_guide_seen_' + CODE, true);
   $('guide').ontoggle = e => { aGuide = e.target.open; };
@@ -567,7 +573,13 @@ function renderAdmin() {
   $('thr').oninput = e => { aThr = +e.target.value; renderAdmin(); $('thr').focus(); };
   $('a-reg').onclick = () => adminCall({ action: 'REG_OPEN', value: c.reg_open === 'Y' ? 'N' : 'Y' });
   $('a-csv').onclick = () => csv(rows);
-  $('a-add').onsubmit = async e => {
+  $('a-ref').onclick = e => { e.target.disabled = true; e.target.textContent = 'جارٍ التحديث…'; adminCall({}); };
+  app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+    if (aTab === b.dataset.tab) return;
+    aTab = b.dataset.tab; store.set('fajr_admin_tab', aTab); renderAdmin();
+    document.querySelector('.tabs').scrollIntoView({ block: 'start' });
+  });
+  if ($('a-add')) $('a-add').onsubmit = async e => {
     e.preventDefault();
     const cy = $('a-city').value.trim().replace(/\s+/g, ' ');
     if (cy.length < 2) { $('a-city').focus(); return; }
@@ -588,6 +600,9 @@ function renderAdmin() {
   app.querySelectorAll('[data-mg]').forEach(s => s.onchange = () => { if (s.value) adminCall({ action: 'PLACE_MERGE', place_id: s.dataset.mg, into_id: s.value }); });
   app.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => adminCall({ action: b.dataset.act === 'Y' ? 'KID_HIDE' : 'KID_SHOW', kid_id: b.dataset.hd }));
   app.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(BASE + '?k=' + b.dataset.cp); b.textContent = 'نُسخ ✓'; } catch { prompt('الرابط', BASE + '?k=' + b.dataset.cp); } });
+  topBtnSync();
+  if (!window.__fajrTop) { window.__fajrTop = true; addEventListener('scroll', topBtnSync, { passive: true }); }
+  if (aTab !== 'kids') return;
   const fq = $('f-q'); fq.oninput = () => { aQ = fq.value.trim(); aLim = PAGE; renderAdmin(); const n = $('f-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
   $('f-g').onchange = e => { aG = e.target.value; aLim = PAGE; renderAdmin(); };
   $('f-p').onchange = e => { aPlace = e.target.value; aLim = PAGE; renderAdmin(); };
@@ -597,8 +612,6 @@ function renderAdmin() {
   if ($('f-more')) $('f-more').onclick = () => { aLim += PAGE; renderAdmin(); };
   // ↑ البحث: يظهر حين يُتجاوز مربّع البحث نزولًا، فيعود إليه بلمسة
   $('f-top').onclick = () => { $('f-q').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
-  topBtnSync();
-  if (!window.__fajrTop) { window.__fajrTop = true; addEventListener('scroll', topBtnSync, { passive: true }); }
 }
 function topBtnSync() {
   const b = $('f-top'), q = $('f-q');
