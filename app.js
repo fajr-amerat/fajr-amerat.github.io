@@ -32,6 +32,7 @@ async function demoApi(path, body) {
     return { status: 'success', http: 200, message: 'de30de30de30de30de30de30' };
   }
   if (!kid) { const e = new Error('ابدأ الشرح من صفحة التسجيل'); e.http = 400; throw e; }
+  if (/\/mark$/.test(path) && body.state === 'N') { kid.name = body.name; store.set('fajr_demo_kid', kid); return kidReply(); }
   if (/\/mark$/.test(path)) {
     kid.days = kid.days.filter(x => x.d !== body.day);
     if (body.state !== 'C') kid.days.push({ d: body.day, s: body.state, n: body.note || null });
@@ -114,9 +115,40 @@ async function kidPage(token) {
     return;
   }
   // يُحفظ في «أطفالي» على هذا الجهاز
-  const mine = store.get('fajr_kids', []);
-  if (!mine.some(x => x.t === token)) { mine.push({ t: token, n: K.kid.name, g: K.kid.gender }); store.set('fajr_kids', mine); }
+  saveMine(token);
   renderKid(token);
+}
+// «أبناؤنا» على هذا الجهاز: يُضاف الابن، ويُحدَّث اسمه إن صُحّح (من الوليّ أو المشرف)
+function saveMine(token) {
+  const mine = store.get('fajr_kids', []), x = mine.find(m => m.t === token);
+  if (!x) mine.push({ t: token, n: K.kid.name, g: K.kid.gender });
+  else if (x.n === K.kid.name) return;
+  else x.n = K.kid.name;
+  store.set('fajr_kids', mine);
+}
+// شرط الاسم كاملًا — كشرط الخادم (name_bad): ثلاثة أجزاءٍ فأكثر، كلٌّ حرفان فأكثر، بلا أرقامٍ ولا رموز
+function nameErr(n) {
+  const parts = n.split(' ');
+  if (!n || parts.length < 3 || parts.some(w => w.length < 2) || n.length > 120 || /[0-9٠-٩۰-۹@#$%^&*()_+=<>?/|{}~":;!]/.test(n)) return 'اكتب الاسم كاملًا، بالحروف وحدها';
+  return '';
+}
+let kRename = false, kRenameErr = '', kInfo = '';
+async function renameKid(token) {
+  const n = $('rn').value.trim().replace(/\s+/g, ' ');
+  if (n === K.kid.name) { kRename = false; kRenameErr = ''; return renderKid(token); }
+  const bad = nameErr(n);
+  if (bad) { kRenameErr = bad; renderKid(token); $('rn').value = n; $('rn').focus(); return; }
+  if (kBusy) return;
+  kBusy = true; $('rn-save').disabled = true; $('rn-save').textContent = 'جارٍ الحفظ…';
+  try {
+    K = await api('k/' + encodeURIComponent(token) + '/mark', { state: 'N', name: n });
+    kRename = false; kRenameErr = ''; kInfo = 'حُفظ الاسم ✓';
+    saveMine(token);
+  } catch (e) { kRenameErr = e.message; }
+  kBusy = false;
+  renderKid(token);
+  if (kRename && $('rn')) { $('rn').value = n; $('rn').focus(); }
+  kInfo = '';
 }
 
 function kidModel() {
@@ -161,6 +193,12 @@ function renderKid(token) {
   let dayTxt = done ? 'اكتملت الأيام' : started ? `اليوم ${ar(M.T)} من ${ar(M.N)}` : 'لم تبدأ بعد';
   let h = `<div class="top"><span>${esc(M.c.title)}</span><span>${started && !done ? esc(hijri(todayDt)) : ''}</span></div>
   <div class="who">${esc(K.kid.name)}</div>
+  ${kRename ? `<div class="rename"><label for="rn">الاسم كاملًا كما يُكتب في الشهادة</label>
+    <input id="rn" value="${esc(K.kid.name)}" maxlength="120" autocomplete="off">
+    ${kRenameErr ? `<p class="err">${esc(kRenameErr)}</p>` : ''}
+    <div class="rn-acts"><button class="btn go" id="rn-save">حفظ الاسم</button><button class="btn ghost" id="rn-x">إلغاء</button></div>
+    <p class="note">يبقى الرابط كما هو، ولا يتغيّر شيءٌ من الأيام المعلَّمة</p></div>`
+  : `<div class="rn-open"><button type="button" class="linkbtn" id="rn-open">${kInfo ? esc(kInfo) : 'تصحيح الاسم'}</button></div>`}
   <div class="meta">${esc(K.kid.place || (F ? 'تصلّي في بيتها' : ''))}${K.kid.place_pending === 'Y' ? ' · ينتظر اعتماد المسجد' : ''}${K.kid.city ? ' · ' + esc(K.kid.city) : ''}</div>
   <div class="ring">${ringSvg(M)}<div class="mid"><div class="big">${ar(M.p)}</div><div class="of">صلاةَ فجرٍ من ${ar(M.N)}</div><div class="day">${dayTxt}</div></div></div>
   <div class="row3"><div><b>${ar(M.p)}</b><span>${w('صلّاها', 'صلّتها')}</span></div><div><b>${ar(M.miss)}</b><span>${w('فاتته', 'فاتتها')}</span></div><div><b>${ar(done ? 0 : Math.max(0, M.N - Math.max(M.T, 0)))}</b><span>يومًا بقيت</span></div></div>`;
@@ -212,6 +250,10 @@ function renderKid(token) {
   app.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { kExcuse = +b.dataset.ex; renderKid(token); $('exnote')?.focus(); });
   if ($('excancel')) $('excancel').onclick = () => { kExcuse = null; renderKid(token); };
   if ($('exsave')) $('exsave').onclick = () => { const n = $('exnote').value.trim(); if (n.length < 2) { $('exnote').focus(); return; } mark(token, kExcuse, 'E', n); };
+  if ($('rn-open')) $('rn-open').onclick = () => { kRename = true; kRenameErr = ''; renderKid(token); const i = $('rn'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
+  if ($('rn-x')) $('rn-x').onclick = () => { kRename = false; kRenameErr = ''; renderKid(token); };
+  if ($('rn-save')) $('rn-save').onclick = () => renameKid(token);
+  if ($('rn')) $('rn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); renameKid(token); } };
 }
 
 async function mark(token, day, state, note) {
@@ -562,7 +604,7 @@ function renderAdmin() {
     ${rows.slice(0, aLim).map(k => `<tr style="${k.active === 'Y' ? '' : 'opacity:.45'}"><td class="nm">${esc(k.name)}<br><small class="muted">${k.g === 'F' ? 'نساء الفجر' : 'رجال الفجر'}${k.age ? ' · ' + ar(k.age) + ' سنة' : ''}</small></td><td class="pl" data-l="المسجد">${esc(k.place || '—')}</td>
       <td class="n st" data-l="صلّى"><b>${ar(k.p)}</b></td><td class="n st" data-l="فاتته">${ar(k.m)}</td><td class="n st" data-l="عذر">${ar(k.e)}</td>
       <td class="n mb" data-l="الجوال"><a dir="ltr" href="https://wa.me/${esc(k.mobile)}">+${esc(k.mobile)}</a></td>
-      <td class="acts"><a class="mini" href="https://wa.me/${esc(k.mobile)}?text=${encodeURIComponent('السلام عليكم، هذا رابط صفحة ' + k.name + ' في ' + c.title + '، يعلّم منه صلاة الفجر كل صباح:\n' + BASE + '?k=' + k.token)}">أرسل رابطه لوليّه</a> <button class="mini" data-cp="${esc(k.token)}">نسخ رابطه</button> <button class="mini ${k.active === 'Y' ? 'r' : 'y'}" data-hd="${k.id}" data-act="${k.active}">${k.active === 'Y' ? 'إخفاء' : 'إظهار'}</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">لا أحد بعد</td></tr>'}
+      <td class="acts"><a class="mini" href="https://wa.me/${esc(k.mobile)}?text=${encodeURIComponent('السلام عليكم، هذا رابط صفحة ' + k.name + ' في ' + c.title + '، يعلّم منه صلاة الفجر كل صباح:\n' + BASE + '?k=' + k.token)}">أرسل رابطه لوليّه</a> <button class="mini" data-cp="${esc(k.token)}">نسخ رابطه</button>${k.active === 'Y' ? ` <button class="mini" data-rn="${k.id}">تعديل الاسم</button>` : ''} <button class="mini ${k.active === 'Y' ? 'r' : 'y'}" data-hd="${k.id}" data-act="${k.active}">${k.active === 'Y' ? 'إخفاء' : 'إظهار'}</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">لا أحد بعد</td></tr>'}
     </tbody></table></div>
     ${rows.length > aLim ? `<button type="button" class="mini y more" id="f-more">اعرض ${ar(Math.min(PAGE, rows.length - aLim))} آخرين (بقي ${ar(rows.length - aLim)})</button>` : ''}</div>
   <button type="button" class="ftop" id="f-top" hidden>↑ البحث</button>` : ''}`;
@@ -599,6 +641,17 @@ function renderAdmin() {
   app.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => adminCall({ action: 'PLACE_APPROVE', place_id: b.dataset.ap }));
   app.querySelectorAll('[data-mg]').forEach(s => s.onchange = () => { if (s.value) adminCall({ action: 'PLACE_MERGE', place_id: s.dataset.mg, into_id: s.value }); });
   app.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => adminCall({ action: b.dataset.act === 'Y' ? 'KID_HIDE' : 'KID_SHOW', kid_id: b.dataset.hd }));
+  app.querySelectorAll('[data-rn]').forEach(b => b.onclick = () => {
+    const k = A.kids.find(x => String(x.id) === b.dataset.rn);
+    if (!k) return;
+    let n = prompt('الاسم كاملًا كما يُكتب في الشهادة', k.name);
+    if (n === null) return;
+    n = n.trim().replace(/\s+/g, ' ');
+    if (n === k.name) return;
+    const bad = nameErr(n);
+    if (bad) { alert(bad); return; }
+    adminCall({ action: 'KID_RENAME', kid_id: k.id, name: n });
+  });
   app.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(BASE + '?k=' + b.dataset.cp); b.textContent = 'نُسخ ✓'; } catch { prompt('الرابط', BASE + '?k=' + b.dataset.cp); } });
   topBtnSync();
   if (!window.__fajrTop) { window.__fajrTop = true; addEventListener('scroll', topBtnSync, { passive: true }); }
