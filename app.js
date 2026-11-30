@@ -25,7 +25,7 @@ async function api(path, body) {
   } catch { throw new Error('تعذّر الاتصال بالخادم — تأكّد من الإنترنت ثم أعد المحاولة'); }
   let j;
   try { j = await r.json(); } catch { throw new Error('ردٌّ غير متوقّع من الخادم (' + r.status + ')'); }
-  if (j.status !== 'success') throw new Error(j.message || 'حدث خطأ');
+  if (j.status !== 'success') { const e = new Error(j.message || 'حدث خطأ'); e.http = j.http || r.status; throw e; }
   return j;
 }
 
@@ -65,7 +65,20 @@ let K = null, kBusy = false, kExcuse = null, kErr = '';
 
 async function kidPage(token) {
   try { K = await api('k/' + encodeURIComponent(token)); kErr = ''; }
-  catch (e) { app.innerHTML = `<div class="card"><h2>تعذّر فتح الصفحة</h2><p>${esc(e.message)}</p><a class="btn dark" href="${esc(BASE)}">صفحة التسجيل</a></div>`; return; }
+  catch (e) {
+    // 🧹 رابطٌ أُغلق (أخفاه المشرف أو خاطئ) ⇒ يُزال من «أبناؤنا» على هذا الجهاز فلا يبقى عالقًا
+    if (e.http === 404) {
+      const mine = store.get('fajr_kids', []), gone = mine.find(x => x.t === token);
+      store.set('fajr_kids', mine.filter(x => x.t !== token));
+      app.innerHTML = `<div class="card"><h2>${gone ? 'هذا التسجيل لم يعد فعّالًا' : 'الرابط غير صحيح'}</h2>
+        <p>${gone ? `أُزيل «${esc(gone.n)}» من قائمة أبنائك على هذا الجوال. إن كان ذلك خطأً فراجع إدارة المبادرة لتعيده.` : 'تأكّد من الرابط كاملًا، أو اطلبه من إدارة المبادرة.'}</p>
+        <a class="btn dark" href="${esc(BASE)}">${store.get('fajr_kids', []).length ? 'أبناؤنا' : 'صفحة التسجيل'}</a></div>`;
+      return;
+    }
+    app.innerHTML = `<div class="card"><h2>تعذّر فتح الصفحة</h2><p>${esc(e.message)}</p><button class="btn dark" id="k-retry">إعادة المحاولة</button></div>`;
+    $('k-retry').onclick = () => kidPage(token);
+    return;
+  }
   // يُحفظ في «أطفالي» على هذا الجهاز
   const mine = store.get('fajr_kids', []);
   if (!mine.some(x => x.t === token)) { mine.push({ t: token, n: K.kid.name, g: K.kid.gender }); store.set('fajr_kids', mine); }
