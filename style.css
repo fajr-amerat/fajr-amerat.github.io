@@ -147,12 +147,14 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .pend{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;background:#fff}
 .pend .a{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .pend select{width:auto;padding:5px 8px;font-size:13px}
-.bars{display:flex;align-items:stretch;gap:2px;height:110px;margin-top:6px;border-bottom:1px solid var(--line)}
-.bars i{flex:1;display:flex;align-items:flex-end;background:#f1ecf8;border-radius:3px 3px 0 0}
-.bars i.f{opacity:.55}
-.bars i b{display:block;width:100%;background:#7d5aa8;border-radius:3px 3px 0 0;min-height:1px}
-.bars i.t b{background:var(--gold)}
-.bx{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin-top:4px}
+.dgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px}
+.dgrid i{font-style:normal;aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;color:var(--ink);overflow:hidden}
+.dgrid i small{font-size:9px;opacity:.7}
+.dgrid i b{font-size:12px;font-weight:700}
+.dgrid i.dk{color:#fff}
+.dgrid i.t{background:var(--gold);color:var(--ink);box-shadow:0 0 0 2px #fff,0 0 0 3px var(--gold)}
+.dgrid i.f{background:#f1ecf8;color:var(--soft)}
+.dgrid i.f small{font-size:11px;opacity:.55}
 .bsum{margin:6px 0 0;font-size:14px;color:var(--ink)}
 .poster{display:block;border-radius:14px;overflow:hidden}
 .poster img{display:block;width:100%;height:auto}

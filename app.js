@@ -582,8 +582,10 @@ function renderAdmin() {
       <div><b>الصلاة يومًا بيوم</b> <span class="muted">(من ${ar(kids.length)})</span>
         ${T < 1 ? '<p class="muted">لم تبدأ بعد</p>' : (() => { const last = days[days.length - 1]; const pc = Math.round(last.p / mx * 100);
           return `<p class="bsum">${last.d === c.today ? 'اليوم' : 'اليوم ' + ar(last.d)}: <b>${ar(last.p)}</b> صلّوا · <bdi dir="ltr">${ar(pc)}%</bdi> من المسجّلين</p>
-        <div class="bars">${Array.from({ length: N }, (_, i) => { const d = days[i]; return d ? `<i class="${d.d === c.today ? 't' : ''}" title="اليوم ${ar(d.d)}: ${ar(d.p)}"><b style="height:${(d.p / mx * 100).toFixed(1)}%"></b></i>` : `<i class="f" title="اليوم ${ar(i + 1)}"></i>`; }).join('')}</div>
-        <div class="bx"><span>اليوم ${ar(1)}</span><span>اليوم ${ar(N)}</span></div>`; })()}</div>
+        <div class="dgrid">${Array.from({ length: N }, (_, i) => { const d = days[i];
+          if (!d) return `<i class="f" title="اليوم ${ar(i + 1)}"><small>${ar(i + 1)}</small></i>`;
+          const r = d.p / mx, t = d.d === c.today;
+          return `<i class="${t ? 't' : r >= .5 ? 'dk' : ''}"${t ? '' : ` style="background:rgba(125,90,168,${(.12 + .88 * r).toFixed(2)})"`} title="اليوم ${ar(d.d)}: ${ar(d.p)} صلّوا"><small>${ar(d.d)}</small><b>${ar(d.p)}</b></i>`; }).join('')}</div>`; })()}</div>
     </div>
   </div>
   <div class="tabs" role="tablist">
