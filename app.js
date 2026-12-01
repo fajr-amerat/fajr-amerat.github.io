@@ -560,9 +560,12 @@ function renderAdmin() {
   const elig = kids.filter(k => k.p >= aThr).length;
   const approved = A.places.filter(p => p.status === 'A'), pending = A.places.filter(p => p.status === 'P');
   const nHidden = A.kids.filter(k => k.active !== 'Y').length;
-  const dups = dupIds(kids);
-  if (!dups.size) aDup = false;
-  let rows = A.kids.filter(k => (aHidden ? k.active !== 'Y' : k.active === 'Y') && (!aDup || dups.has(k.id)) && (!aQ || k.name.includes(aQ) || String(k.mobile).includes(aQ)) && (!aG || k.g === aG) && (!aPlace || String(k.place_id) === aPlace));
+  // المتشابهون يُكشفون من الجميع، ثم يُعدّون ويُعرضون بالتصفية نفسها (المبادرة والمسجد والبحث) — فالعدد على الزرّ = ما يظهر عند لمسه
+  const allDups = dupIds(kids);
+  const passes = k => (!aQ || k.name.includes(aQ) || String(k.mobile).includes(aQ)) && (!aG || k.g === aG) && (!aPlace || String(k.place_id) === aPlace);
+  const dups = new Set(kids.filter(k => allDups.has(k.id) && passes(k)).map(k => k.id));
+  if (!allDups.size) aDup = false;
+  let rows = A.kids.filter(k => (aHidden ? k.active !== 'Y' : k.active === 'Y') && (!aDup || dups.has(k.id)) && passes(k));
   if (aDup) rows.sort((a, b) => nameKey(a.name).localeCompare(nameKey(b.name), 'ar') || a.id - b.id);
   else rows.sort(aSort === 'p' ? (a, b) => b.p - a.p || a.name.localeCompare(b.name, 'ar') : (a, b) => a.name.localeCompare(b.name, 'ar'));
   const days = []; for (let i = 1; i <= T; i++) days.push(A.daily.find(d => d.d === i) || { d: i, p: 0 });
@@ -605,7 +608,7 @@ function renderAdmin() {
       <select id="f-g"><option value="">الجميع</option><option value="M"${aG === 'M' ? ' selected' : ''}>رجال الفجر</option><option value="F"${aG === 'F' ? ' selected' : ''}>نساء الفجر</option></select>
       <select id="f-p"><option value="">كل المساجد</option>${approved.concat(pending).map(p => `<option value="${p.id}"${aPlace === String(p.id) ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
       <select id="f-s"><option value="p">الأكثر صلاة</option><option value="n"${aSort === 'n' ? ' selected' : ''}>بالاسم</option></select>
-      ${dups.size && !aHidden ? `<button type="button" class="mini ${aDup ? '' : 'r'}" id="f-d">${aDup ? 'رجوع إلى المسجّلين' : 'أسماء متشابهة (' + ar(dups.size) + ')'}</button>` : ''}
+      ${(dups.size || aDup) && !aHidden ? `<button type="button" class="mini ${aDup ? '' : 'r'}" id="f-d">${aDup ? 'رجوع إلى المسجّلين' : 'أسماء متشابهة (' + ar(dups.size) + ')'}</button>` : ''}
       ${nHidden && !aDup ? `<button type="button" class="mini" id="f-h">${aHidden ? 'رجوع إلى المسجّلين' : 'المخفيّون (' + ar(nHidden) + ')'}</button>` : ''}</div>
     ${aDup ? '<p class="muted">لعلّ الابن نفسه سُجّل مرّتين باسمٍ مكتوبٍ بصيغتين. تأكّد من وليّه، ثم أبقِ التسجيل الذي يعلّم منه وأخفِ الآخر (رابط المخفيّ يتوقّف).</p>' : ''}
     <p class="muted" id="f-n">${rows.length > aLim ? 'يظهر ' + ar(aLim) + ' من ' + ar(rows.length) : ar(rows.length) + (rows.length === 1 ? ' مسجّل' : ' مسجّلًا')}${aQ || aG || aPlace ? ' (بحسب البحث)' : ''}</p>
