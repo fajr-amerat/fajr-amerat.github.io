@@ -580,7 +580,10 @@ function renderAdmin() {
         <div class="tools"><button class="mini" id="a-csv">تنزيل الكشف (CSV)</button>
         <button class="mini ${c.reg_open === 'Y' ? 'r' : 'y'}" id="a-reg">${c.reg_open === 'Y' ? 'إغلاق التسجيل' : 'فتح التسجيل'}</button></div></div>
       <div><b>الصلاة يومًا بيوم</b> <span class="muted">(من ${ar(kids.length)})</span>
-        <div class="bars">${days.map(d => `<div class="${d.d === c.today ? 't' : ''}" style="height:${(d.p / mx * 100).toFixed(1)}%" title="اليوم ${d.d}: ${d.p}"></div>`).join('') || '<span class="muted">لم تبدأ بعد</span>'}</div></div>
+        ${T < 1 ? '<p class="muted">لم تبدأ بعد</p>' : (() => { const last = days[days.length - 1]; const pc = Math.round(last.p / mx * 100);
+          return `<p class="bsum">${last.d === c.today ? 'اليوم' : 'اليوم ' + ar(last.d)}: <b>${ar(last.p)}</b> صلّوا · <bdi dir="ltr">${ar(pc)}%</bdi> من المسجّلين</p>
+        <div class="bars">${Array.from({ length: N }, (_, i) => { const d = days[i]; return d ? `<i class="${d.d === c.today ? 't' : ''}" title="اليوم ${ar(d.d)}: ${ar(d.p)}"><b style="height:${(d.p / mx * 100).toFixed(1)}%"></b></i>` : `<i class="f" title="اليوم ${ar(i + 1)}"></i>`; }).join('')}</div>
+        <div class="bx"><span>اليوم ${ar(1)}</span><span>اليوم ${ar(N)}</span></div>`; })()}</div>
     </div>
   </div>
   <div class="tabs" role="tablist">

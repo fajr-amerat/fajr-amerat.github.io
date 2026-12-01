@@ -147,9 +147,13 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .pend{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;background:#fff}
 .pend .a{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .pend select{width:auto;padding:5px 8px;font-size:13px}
-.bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:8px;border-bottom:1px solid var(--line)}
-.bars div{flex:1;background:#7d5aa8;border-radius:3px 3px 0 0;min-height:1px;position:relative}
-.bars div.t{background:var(--gold)}
+.bars{display:flex;align-items:stretch;gap:2px;height:110px;margin-top:6px;border-bottom:1px solid var(--line)}
+.bars i{flex:1;display:flex;align-items:flex-end;background:#f1ecf8;border-radius:3px 3px 0 0}
+.bars i.f{opacity:.55}
+.bars i b{display:block;width:100%;background:#7d5aa8;border-radius:3px 3px 0 0;min-height:1px}
+.bars i.t b{background:var(--gold)}
+.bx{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin-top:4px}
+.bsum{margin:6px 0 0;font-size:14px;color:var(--ink)}
 .poster{display:block;border-radius:14px;overflow:hidden}
 .poster img{display:block;width:100%;height:auto}
 .guide summary{font:700 19px "Reem Kufi",sans-serif;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
