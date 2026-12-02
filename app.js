@@ -7,6 +7,9 @@ const app = $('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 🔢 أرقامٌ عربية (0-9) لا هندية: صفر الهندية نقطةٌ فيُقرأ «٤٠» «٤» — كإعلانات الوقفية
 const ar = n => Number(n).toLocaleString('ar-u-nu-latn');
+// 🏛 شعار الوقفية الراعية بجانب اسمها أينما ورد (رقعةٌ بيضاء: الشعار داكنٌ شفّاف). شعار التطبيق لا يتغيّر.
+const SPONSOR_LOGO = 'waqf.png?v=1';
+const orgLogo = () => `<span class="spl"><img src="${SPONSOR_LOGO}" alt="شعار المدرسة القرآنية الوقفية"></span>`;
 const qs = new URLSearchParams(location.search);
 const CODE = (qs.get('c') || DEF_CODE).toLowerCase().replace(/[^a-z0-9_-]/g, '');
 const BASE = location.origin + location.pathname;
@@ -243,7 +246,7 @@ function renderKid(token) {
   }
   if (kErr) h += `<p class="err" style="color:#ffd2c6;text-align:center">${esc(kErr)}</p>`;
   h += `<div class="legend"><span><i style="background:#f5c04a"></i>صلّى</span><span><i style="background:#e27a62"></i>فاتته</span><span><i style="background:#b9a5f0"></i>عذر</span></div>
-    <div class="foot">${esc(M.c.org || '')}<br><a href="${esc(BASE)}?c=${esc(M.c.code)}">أبناؤنا · تسجيل آخر</a></div>`;
+    <div class="foot"><span class="orgl">${orgLogo()}<span>${esc(M.c.org || '')}</span></span><br><a href="${esc(BASE)}?c=${esc(M.c.code)}">أبناؤنا · تسجيل آخر</a></div>`;
   app.innerHTML = h;
 
   app.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { const [d, s] = b.dataset.mk.split(':'); mark(token, +d, s, null); });
@@ -284,7 +287,7 @@ async function regPage() {
 function head() {
   const c = C.campaign, s = dayDate(c.start, 1);
   const when = c.today < 1 ? `يبدأ فجر ${fmtG.format(s)}` : c.today > c.days ? 'انتهت المبادرة' : `اليوم ${ar(c.today)} من ${ar(c.days)}`;
-  return `<header class="hero"><div class="org">${esc(c.org || '')}</div><h1>${esc(c.title)}</h1>
+  return `<header class="hero"><div class="org orgl">${orgLogo()}<span>${esc(c.org || '')}</span></div><h1>${esc(c.title)}</h1>
   <div class="chips"><span>${esc(when)}</span><span>${ar(c.days)} فجرًا متتالية</span>${c.today < 1 ? `<span>${esc(hijri(s))}</span>` : ''}</div></header>`;
 }
 const ICON = {
@@ -570,7 +573,7 @@ function renderAdmin() {
   else rows.sort(aSort === 'p' ? (a, b) => b.p - a.p || a.name.localeCompare(b.name, 'ar') : (a, b) => a.name.localeCompare(b.name, 'ar'));
   const days = []; for (let i = 1; i <= T; i++) days.push(A.daily.find(d => d.d === i) || { d: i, p: 0 });
   const mx = Math.max(1, kids.length);
-  app.innerHTML = `<h1>${esc(c.title)}</h1><div class="org">${esc(c.org || '')} · البداية ${esc(c.start)} · ${c.today < 1 ? 'لم تبدأ' : c.today > N ? 'انتهت' : 'اليوم ' + ar(c.today) + ' من ' + ar(N)}</div>
+  app.innerHTML = `<h1>${esc(c.title)}</h1><div class="org orgl">${orgLogo()}<span>${esc(c.org || '')} · البداية ${esc(c.start)} · ${c.today < 1 ? 'لم تبدأ' : c.today > N ? 'انتهت' : 'اليوم ' + ar(c.today) + ' من ' + ar(N)}</span></div>
   <div class="arow"><button type="button" class="mini y" id="a-ref">↻ تحديث</button><button type="button" class="mini y" id="a-poster">📣 ملصق التسجيل (QR)</button><span>آخر تحديث ${aAt ? aAt.toLocaleTimeString('ar-u-nu-latn', { hour: 'numeric', minute: '2-digit' }) : ''}</span></div>
   ${aMsg ? `<p class="err" style="color:#ffd2c6">${esc(aMsg)}</p>` : ''}
   ${guideHtml(c)}
@@ -713,7 +716,7 @@ function certs(c, list, preview) {
     return `<section class="c"><div class="fr">
       ${['tr', 'tl', 'br', 'bl'].map(p => `<i class="cn ${p}">${CERT_CORNER}</i>`).join('')}
       <div class="hd"><div class="arc"></div>${logo ? `<img class="lg" src="${esc(logo)}" alt="">` : '<div class="sun">🌅</div>'}</div>
-      <div class="org">${esc(c.org || '')}${where ? ' · ' + esc(where) : ''}</div>
+      <div class="org"><img class="sl" src="${SPONSOR_LOGO}" alt=""><span>${esc(c.org || '')}${where ? ' · ' + esc(where) : ''}</span></div>
       <div class="bd"><h1>شهادة تكريم</h1>
       <p class="pre">تُهدى إلى ${f ? 'نجمة الفجر' : 'فارس الفجر'}</p>
       <p class="nm">${esc(k.name)}</p>
@@ -755,7 +758,8 @@ function certs(c, list, preview) {
 #certs .arc{position:absolute;inset:auto 0 0;height:30mm;border-radius:30mm 30mm 0 0;background:radial-gradient(circle at 50% 100%,#f5c04a 0,#f8d98a 38%,rgba(248,217,138,0) 72%);opacity:.75}
 #certs .lg{position:relative;width:24mm;height:24mm;object-fit:contain;border-radius:5mm;background:#fff;padding:1mm;box-shadow:0 1mm 3mm rgba(0,0,0,.15)}
 #certs .sun{position:relative;font-size:18mm;line-height:1}
-#certs .org{font-weight:700;font-size:4.5mm;color:#5b4a78;margin-top:2.5mm}
+#certs .org{display:flex;align-items:center;justify-content:center;gap:3mm;font-weight:700;font-size:4.5mm;color:#5b4a78;margin-top:2.5mm}
+#certs .org .sl{height:14mm;width:auto}
 #certs .bd{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:2mm}
 #certs h1{font:700 17mm/1.2 "Reem Kufi",serif;color:#5b3f86;margin-top:2mm}
 #certs .pre{font-size:5.4mm;color:#5b4a78;margin-top:1mm}
@@ -830,7 +834,18 @@ async function posterCanvas(c, url, scale, light) {
     const k = Math.min(136 / lg.width, 136 / lg.height); x.drawImage(lg, W / 2 - lg.width * k / 2, y + 80 - lg.height * k / 2, lg.width * k, lg.height * k);
     y += 210;
   } else y += 40;
-  x.fillStyle = P.soft; fitText(x, c.org || '', 600, 36, PLEX, W - 160); x.fillText(c.org || '', W / 2, y);
+  // اسم الوقفية وشعارها قبله (يمينه) في رقعةٍ بيضاء، والمجموعة في الوسط
+  const sp = await loadImg(SPONSOR_LOGO), org = c.org || '';
+  if (sp) y += 28;
+  fitText(x, org, 600, 36, PLEX, W - 160 - (sp ? 96 : 0));
+  const tw = x.measureText(org).width, chip = 76, gap = 20, gw = tw + (sp ? chip + gap : 0), gl = (W - gw) / 2;
+  x.fillStyle = P.soft; x.fillText(org, gl + tw / 2, y);
+  if (sp) {
+    const cl = gl + tw + gap, ct = y - 52;
+    x.save(); x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowBlur = light ? 0 : 12; x.fillStyle = '#fff'; rrect(x, cl, ct, chip, chip, 16); x.fill(); x.restore();
+    if (light) { x.strokeStyle = '#ddd5f2'; x.lineWidth = 2; rrect(x, cl, ct, chip, chip, 16); x.stroke(); }
+    const k = Math.min((chip - 10) / sp.width, (chip - 10) / sp.height); x.drawImage(sp, cl + chip / 2 - sp.width * k / 2, ct + chip / 2 - sp.height * k / 2, sp.width * k, sp.height * k);
+  }
   y += 108; x.fillStyle = P.title; if ('wordSpacing' in x) x.wordSpacing = '16px';
   fitText(x, c.title || '', 700, 88, KUFI, W - 140); x.fillText(c.title || '', W / 2, y);
   if ('wordSpacing' in x) x.wordSpacing = '0px';

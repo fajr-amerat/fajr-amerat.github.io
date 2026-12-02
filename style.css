@@ -25,6 +25,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid #7d5aa8;outline-offset
 .hero{padding:6px 2px 4px}
 .hero h1{font-size:clamp(30px,8vw,40px);word-spacing:.18em;margin:2px 0 10px}
 .hero .org{font-size:13px;opacity:.85}
+/* 🏛 شعار الوقفية بجانب اسمها: الرقعة بكامل وضوحها والنصّ وحده باهت */
+.org.orgl,.hero .org.orgl{opacity:1}
+.orgl{display:flex;align-items:center;gap:8px}
+.orgl>span:last-child{opacity:.85}
+.spl{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:3px;border-radius:9px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.spl img{width:100%;height:100%;object-fit:contain}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 12px;font-size:13px;white-space:nowrap}
 .demobar{position:sticky;top:0;z-index:40;background:var(--gold);color:#2a1d00;text-align:center;font:500 13px "IBM Plex Sans Arabic",sans-serif;padding:calc(env(safe-area-inset-top,0px) + 6px) 12px 6px}
@@ -121,8 +127,9 @@ input.bad{border-color:#c2452b;outline:2px solid rgba(194,69,43,.25)}
 .excuse textarea{margin-top:6px}
 .legend{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:12px;opacity:.85;margin-top:14px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:4px;vertical-align:-1px}
-.foot{text-align:center;font-size:12px;opacity:.7;margin-top:12px}
-.foot a{color:#fff}
+.foot{text-align:center;font-size:12px;color:rgba(255,255,255,.7);margin-top:12px}
+.foot a{color:rgba(255,255,255,.85)}
+.foot .orgl{display:inline-flex;margin-bottom:4px}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .pulse{animation:pulse 1.6s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.pulse{animation:none}.dawn{transition:none}}
