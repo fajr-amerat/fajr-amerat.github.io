@@ -699,21 +699,33 @@ function csv(rows) {
 
 /* ─────────── 🏅 شهادات المستحقّين: صفحةٌ لكلٍّ، تُطبع أو تُحفظ PDF من المتصفّح ─────────── */
 const fmtCert = new Intl.DateTimeFormat('ar-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+// العدد مع المعدود: يومًا واحدًا · يومين · 3 أيام · 37 يومًا
+const certDays = n => n === 1 ? 'يومًا واحدًا' : n === 2 ? 'يومين' : n >= 3 && n <= 10 ? ar(n) + ' أيام' : ar(n) + ' يومًا';
+// زخرفة الركن: نجمةٌ ثمانية وخطّان على الحافّتين (تُقلب لكل ركن)
+const CERT_CORNER = '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 70V3h67"/><path d="M11 44V11h33"/></g><g transform="translate(27 27)" fill="currentColor"><rect x="-10" y="-10" width="20" height="20"/><rect x="-10" y="-10" width="20" height="20" transform="rotate(45)"/></g><circle cx="27" cy="27" r="4.5" fill="#fffdf7"/></svg>';
 function certs(c, list, preview) {
   const N = c.days, end = dayDate(c.start, N), logo = 'icon-512.png';
   const where = '';
   const page = k => {
-    const f = k.g === 'F';
+    const f = k.g === 'F', who = f ? 'نساء الفجر' : 'رجال الفجر';
+    const all = k.p >= N;
     return `<section class="c"><div class="fr">
-      ${logo ? `<img class="lg" src="${esc(logo)}" alt="">` : '<div class="sun">🌅</div>'}
-      <div class="org">${esc(c.org || '')}${where ? '<br><small>' + esc(where) + '</small>' : ''}</div>
-      <h1>شهادة تكريم</h1>
-      <p class="pre">${f ? 'تُهدى إلى نجمة الفجر' : 'تُهدى إلى فارس الفجر'}</p>
-      <p class="nm">${esc(k.name)}</p>${k.place ? `<p class="pl">${esc(k.place)}</p>` : ''}
-      <p class="tx">${f ? 'التي حافظت' : 'الذي حافظ'} على صلاة الفجر في <b>${esc(c.title)}</b>،<br>
-        فصلّى${f ? 'ت' : ''} الفجر <b class="num">${ar(k.p)}</b> ${k.p >= 3 && k.p <= 10 ? 'أيام' : 'يومًا'} من أيام الحملة الـ<b class="num">${ar(N)}</b>.</p>
-      <p class="du">«مَن صلّى الصبحَ فهو في ذمّة الله» — رواه مسلم<br>نسأل الله أن يثبّت${f ? 'ها' : 'ه'} ويجعل${f ? 'ها' : 'ه'} من أهل الفجر دائمًا</p>
-      <div class="ft"><span>${esc(fmtCert.format(end))}${hijri(end) ? '<br><small>' + esc(hijri(end)) + '</small>' : ''}</span><span>مشرف الحملة<br><i></i></span></div>
+      ${['tr', 'tl', 'br', 'bl'].map(p => `<i class="cn ${p}">${CERT_CORNER}</i>`).join('')}
+      <div class="hd"><div class="arc"></div>${logo ? `<img class="lg" src="${esc(logo)}" alt="">` : '<div class="sun">🌅</div>'}</div>
+      <div class="org">${esc(c.org || '')}${where ? ' · ' + esc(where) : ''}</div>
+      <div class="bd"><h1>شهادة تكريم</h1>
+      <p class="pre">تُهدى إلى ${f ? 'نجمة الفجر' : 'فارس الفجر'}</p>
+      <p class="nm">${esc(k.name)}</p>
+      ${k.place && k.place !== c.org ? `<p class="pl">${esc(k.place)}</p>` : ''}
+      <p class="tx">${f ? 'التي حافظت' : 'الذي حافظ'} على صلاة الفجر في حملة <b class="who">${who}</b>،<br>
+        ${all ? `فلم ${f ? 'تفتها' : 'تفته'} صلاةُ فجرٍ طوال ${certDays(N)}` : `فصلّى${f ? 'ت' : ''} الفجر <b>${certDays(k.p)}</b> من أصل ${certDays(N)}`}.</p>
+      <p class="du">«مَن صلّى الصبحَ فهو في ذمّة الله» — رواه مسلم · نسأل الله أن ${f ? 'يثبّتها ويجعلها' : 'يثبّته ويجعله'} من أهل الفجر دائمًا</p>
+      </div>
+      <div class="ft">
+        <div class="dt">${esc(fmtCert.format(end))}${hijri(end) ? '<small>' + esc(hijri(end)) + '</small>' : ''}</div>
+        <div class="seal"><b>${ar(k.p)}</b><span>فجرًا من ${ar(N)}</span></div>
+        <div class="sg">مشرف الحملة<i></i></div>
+      </div>
     </div></section>`;
   };
   // تُعرض في الصفحة نفسها (النافذة المنبثقة يحجبها المتصفّح، وفي التطبيق المثبَّت تفتح متصفّحًا آخر بلا الشعار)
@@ -723,33 +735,46 @@ function certs(c, list, preview) {
   box.innerHTML = `<style>
 @page{size:A4 landscape;margin:0}
 #certs *{box-sizing:border-box;margin:0}
-#certs{font:16px/1.7 "IBM Plex Sans Arabic",Tahoma,sans-serif;color:#1f1838;background:#ece8f3}
+#certs{position:fixed;inset:0;z-index:50;overflow:auto;direction:rtl;font:16px/1.7 "IBM Plex Sans Arabic",Tahoma,sans-serif;color:#1f1838;background:#ece8f3}
 #certs .bar{position:sticky;top:0;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px;background:#24164f;color:#fff;font-size:14px;z-index:2}
-#certs .bar button{font:inherit;font-weight:700;padding:8px 18px;border:0;border-radius:10px;background:#f5c04a;color:#1f1838;cursor:pointer}
-#certs .c{width:297mm;height:210mm;padding:9mm;background:#fff;margin:12px auto;page-break-after:always;break-after:page;overflow:hidden}
-#certs .c:last-child{page-break-after:auto;break-after:auto}
-#certs .fr{height:100%;border:2.5mm double #7d5aa8;border-radius:6mm;padding:9mm 18mm;display:flex;flex-direction:column;align-items:center;text-align:center;
-  background:radial-gradient(circle at 50% 0,#fdf3d8 0,#fff 55%)}
-#certs .lg{width:28mm;height:28mm;object-fit:cover;border-radius:6mm}
-#certs .sun{font-size:22mm;line-height:1}
-#certs .org{font-weight:700;color:#5b4a78;margin-top:2mm}
-#certs .org small{font-weight:500}
-#certs h1{font:700 15mm/1.3 "Reem Kufi",serif;color:#5b3f86;margin-top:3mm}
-#certs .pre{font-size:5mm;color:#5b4a78;margin-top:2mm}
-#certs .nm{font:700 11mm/1.4 "IBM Plex Sans Arabic",Tahoma,sans-serif;color:#b07d10;margin:1mm 0 3mm;padding:0 10mm 2mm;border-bottom:.6mm solid #f5c04a}
-#certs .pl{font-size:4.4mm;color:#5b4a78;margin:-2mm 0 2mm}
-#certs .tx{font-size:5.4mm;line-height:1.9}
-#certs .num{font-size:6.5mm;color:#5b3f86}
-#certs .du{font-size:4.2mm;color:#5b4a78;margin-top:3mm}
-#certs .ft{margin-top:auto;width:100%;display:flex;justify-content:space-between;align-items:flex-end;font-size:4.2mm;color:#5b4a78}
-#certs .ft span:last-child{text-align:center}
-#certs .ft i{display:block;width:55mm;border-bottom:.4mm solid #b3a6c9;height:12mm}
-@media print{body.certon>*:not(#certs){display:none!important}#certs{background:#fff}#certs .bar{display:none}#certs .c{margin:0;zoom:1!important}#certs *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-
-#certs{position:fixed;inset:0;z-index:50;overflow:auto;direction:rtl}
+#certs .bar button{font:inherit;font-weight:700;padding:8px 18px;border:0;border-radius:10px;background:#f5c04a;color:#10262c;cursor:pointer}
 #certs .bar .bk{background:#fff}
+#certs .c{width:297mm;height:210mm;padding:7mm;background:#7d5aa8;margin:12px auto;page-break-after:always;break-after:page;overflow:hidden}
+#certs .c:last-child{page-break-after:auto;break-after:auto}
+#certs .fr{position:relative;height:100%;padding:8mm 24mm 7mm;display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:2mm;
+  background:radial-gradient(ellipse 60% 45% at 50% 0,#fbecc4 0,rgba(251,236,196,0) 100%),#fffdf7;
+  box-shadow:inset 0 0 0 2.2mm #fffdf7,inset 0 0 0 2.7mm #d4a537}
+#certs .cn{position:absolute;width:24mm;height:24mm;color:#d4a537;line-height:0}
+#certs .cn svg{width:100%;height:100%}
+#certs .cn.tl{top:4mm;left:4mm}
+#certs .cn.tr{top:4mm;right:4mm;transform:scaleX(-1)}
+#certs .cn.bl{bottom:4mm;left:4mm;transform:scaleY(-1)}
+#certs .cn.br{bottom:4mm;right:4mm;transform:scale(-1,-1)}
+#certs .hd{position:relative;width:60mm;height:27mm;display:flex;align-items:flex-end;justify-content:center}
+#certs .arc{position:absolute;inset:auto 0 0;height:30mm;border-radius:30mm 30mm 0 0;background:radial-gradient(circle at 50% 100%,#f5c04a 0,#f8d98a 38%,rgba(248,217,138,0) 72%);opacity:.75}
+#certs .lg{position:relative;width:24mm;height:24mm;object-fit:contain;border-radius:5mm;background:#fff;padding:1mm;box-shadow:0 1mm 3mm rgba(0,0,0,.15)}
+#certs .sun{position:relative;font-size:18mm;line-height:1}
+#certs .org{font-weight:700;font-size:4.5mm;color:#5b4a78;margin-top:2.5mm}
+#certs .bd{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:2mm}
+#certs h1{font:700 17mm/1.2 "Reem Kufi",serif;color:#5b3f86;margin-top:2mm}
+#certs .pre{font-size:5.4mm;color:#5b4a78;margin-top:1mm}
+#certs .nm{font:700 13mm/1.4 "IBM Plex Sans Arabic",Tahoma,sans-serif;color:#a87410;margin-top:1mm;padding:0 14mm 1.5mm;
+  background:linear-gradient(90deg,rgba(212,165,55,0),#d4a537 20%,#d4a537 80%,rgba(212,165,55,0)) bottom/100% .6mm no-repeat}
+#certs .pl{font-size:4.6mm;color:#5b4a78;margin-top:1.5mm}
+#certs .tx{font-size:6.2mm;line-height:1.8;margin-top:4mm}
+#certs .tx b{color:#5b3f86}
+#certs .du{font-size:4.3mm;color:#5b4a78;margin-top:4mm}
+#certs .ft{margin-top:auto;width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;font-size:4mm;color:#5b4a78}
+#certs .dt{text-align:right}
+#certs .dt small{display:block;font-size:3.5mm}
+#certs .sg{text-align:center;justify-self:end}
+#certs .sg i{display:block;width:52mm;height:11mm;border-bottom:.4mm solid #b3a6c9}
+#certs .seal{width:28mm;height:28mm;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;
+  background:radial-gradient(circle at 35% 30%,#7d5aa8,#5b3f86);box-shadow:0 0 0 1mm #fffdf7,0 0 0 1.5mm #d4a537,inset 0 0 0 1.6mm rgba(255,255,255,.35)}
+#certs .seal b{font-size:10mm;line-height:1}
+#certs .seal span{font-size:3.2mm;line-height:1.3;margin-top:.8mm}
 body.certon{overflow:hidden}
-@media print{body.certon{background:#fff;overflow:visible}#certs{position:static;overflow:visible}}
+@media print{body.certon{background:#fff;overflow:visible}body.certon>*:not(#certs){display:none!important}#certs{position:static;overflow:visible;background:#fff}#certs .bar{display:none}#certs .c{margin:0;zoom:1!important}#certs *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 <div class="bar"><span>${preview ? 'معاينة: هكذا تبدو الشهادة باسم مشاركٍ حقيقيّ وعدد صلواته حتى الآن' : ar(list.length) + ' ' + (list.length === 1 ? 'شهادة' : list.length <= 10 ? 'شهادات' : 'شهادة') + ' — اختر «حفظ بصيغة PDF» من نافذة الطباعة'}</span>${preview ? '' : '<button type="button" id="ct-p">طباعة / حفظ PDF</button>'}<button type="button" class="bk" id="ct-x">رجوع</button></div>
 ${list.map(page).join('')}`;
