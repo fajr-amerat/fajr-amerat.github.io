@@ -580,7 +580,7 @@ function renderAdmin() {
     <div class="grid2" style="margin-top:14px">
       <div><b>مستحقّو التكريم</b><label for="thr" style="margin:6px 0">من صلّى <b>${ar(aThr)}</b> فجرًا فأكثر: <b>${ar(elig)}</b> ${elig === 1 ? 'مشارك' : 'مشاركًا'}</label>
         <input type="range" id="thr" min="${Math.max(1, N - 15)}" max="${N}" value="${aThr}" style="padding:0;border:0;accent-color:#7d5aa8">
-        <div class="tools"><button class="mini" id="a-csv">تنزيل الكشف (CSV)</button>
+        <div class="tools"><button class="mini y" id="a-cprev">👁 معاينة الشهادة</button><button class="mini" id="a-csv">تنزيل الكشف (CSV)</button>
         <button class="mini ${c.reg_open === 'Y' ? 'r' : 'y'}" id="a-reg">${c.reg_open === 'Y' ? 'إغلاق التسجيل' : 'فتح التسجيل'}</button></div></div>
       <div><b>الصلاة يومًا بيوم</b> <span class="muted">(من ${ar(kids.length)})</span>
         ${T < 1 ? '<p class="muted">لم تبدأ بعد</p>' : (() => { const last = days[days.length - 1]; const pc = Math.round(last.p / mx * 100);
@@ -627,6 +627,11 @@ function renderAdmin() {
   $('thr').oninput = e => { aThr = +e.target.value; renderAdmin(); $('thr').focus(); };
   $('a-reg').onclick = () => adminCall({ action: 'REG_OPEN', value: c.reg_open === 'Y' ? 'N' : 'Y' });
   $('a-csv').onclick = () => csv(rows);
+  // 👁 معاينة الشهادة باسم مشاركٍ حقيقيّ: صاحب أكثر الصلوات حتى الآن (وبالاسم عند التعادل)
+  $('a-cprev').onclick = () => {
+    const k = kids.slice().sort((a, b) => b.p - a.p || a.name.localeCompare(b.name, 'ar'))[0];
+    certs(c, [k || { name: 'اسم المشارك كاملًا', g: 'M', p: aThr }], true);
+  };
   $('a-ref').onclick = e => { e.target.disabled = true; e.target.textContent = 'جارٍ التحديث…'; adminCall({}); };
   app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
     if (aTab === b.dataset.tab) return;
@@ -690,6 +695,75 @@ function csv(rows) {
   a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
   a.download = 'fajr-' + CODE + '.csv';
   a.click();
+}
+
+/* ─────────── 🏅 شهادات المستحقّين: صفحةٌ لكلٍّ، تُطبع أو تُحفظ PDF من المتصفّح ─────────── */
+const fmtCert = new Intl.DateTimeFormat('ar-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+function certs(c, list, preview) {
+  const N = c.days, end = dayDate(c.start, N), logo = 'icon-512.png';
+  const where = '';
+  const page = k => {
+    const f = k.g === 'F';
+    return `<section class="c"><div class="fr">
+      ${logo ? `<img class="lg" src="${esc(logo)}" alt="">` : '<div class="sun">🌅</div>'}
+      <div class="org">${esc(c.org || '')}${where ? '<br><small>' + esc(where) + '</small>' : ''}</div>
+      <h1>شهادة تكريم</h1>
+      <p class="pre">${f ? 'تُهدى إلى نجمة الفجر' : 'تُهدى إلى فارس الفجر'}</p>
+      <p class="nm">${esc(k.name)}</p>${k.place ? `<p class="pl">${esc(k.place)}</p>` : ''}
+      <p class="tx">${f ? 'التي حافظت' : 'الذي حافظ'} على صلاة الفجر في <b>${esc(c.title)}</b>،<br>
+        فصلّى${f ? 'ت' : ''} الفجر <b class="num">${ar(k.p)}</b> ${k.p >= 3 && k.p <= 10 ? 'أيام' : 'يومًا'} من أيام الحملة الـ<b class="num">${ar(N)}</b>.</p>
+      <p class="du">«مَن صلّى الصبحَ فهو في ذمّة الله» — رواه مسلم<br>نسأل الله أن يثبّت${f ? 'ها' : 'ه'} ويجعل${f ? 'ها' : 'ه'} من أهل الفجر دائمًا</p>
+      <div class="ft"><span>${esc(fmtCert.format(end))}${hijri(end) ? '<br><small>' + esc(hijri(end)) + '</small>' : ''}</span><span>مشرف الحملة<br><i></i></span></div>
+    </div></section>`;
+  };
+  // تُعرض في الصفحة نفسها (النافذة المنبثقة يحجبها المتصفّح، وفي التطبيق المثبَّت تفتح متصفّحًا آخر بلا الشعار)
+  closeCerts();
+  const box = document.createElement('div');
+  box.id = 'certs';
+  box.innerHTML = `<style>
+@page{size:A4 landscape;margin:0}
+#certs *{box-sizing:border-box;margin:0}
+#certs{font:16px/1.7 "IBM Plex Sans Arabic",Tahoma,sans-serif;color:#1f1838;background:#ece8f3}
+#certs .bar{position:sticky;top:0;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px;background:#24164f;color:#fff;font-size:14px;z-index:2}
+#certs .bar button{font:inherit;font-weight:700;padding:8px 18px;border:0;border-radius:10px;background:#f5c04a;color:#1f1838;cursor:pointer}
+#certs .c{width:297mm;height:210mm;padding:9mm;background:#fff;margin:12px auto;page-break-after:always;break-after:page;overflow:hidden}
+#certs .c:last-child{page-break-after:auto;break-after:auto}
+#certs .fr{height:100%;border:2.5mm double #7d5aa8;border-radius:6mm;padding:9mm 18mm;display:flex;flex-direction:column;align-items:center;text-align:center;
+  background:radial-gradient(circle at 50% 0,#fdf3d8 0,#fff 55%)}
+#certs .lg{width:28mm;height:28mm;object-fit:cover;border-radius:6mm}
+#certs .sun{font-size:22mm;line-height:1}
+#certs .org{font-weight:700;color:#5b4a78;margin-top:2mm}
+#certs .org small{font-weight:500}
+#certs h1{font:700 15mm/1.3 "Reem Kufi",serif;color:#5b3f86;margin-top:3mm}
+#certs .pre{font-size:5mm;color:#5b4a78;margin-top:2mm}
+#certs .nm{font:700 11mm/1.4 "IBM Plex Sans Arabic",Tahoma,sans-serif;color:#b07d10;margin:1mm 0 3mm;padding:0 10mm 2mm;border-bottom:.6mm solid #f5c04a}
+#certs .pl{font-size:4.4mm;color:#5b4a78;margin:-2mm 0 2mm}
+#certs .tx{font-size:5.4mm;line-height:1.9}
+#certs .num{font-size:6.5mm;color:#5b3f86}
+#certs .du{font-size:4.2mm;color:#5b4a78;margin-top:3mm}
+#certs .ft{margin-top:auto;width:100%;display:flex;justify-content:space-between;align-items:flex-end;font-size:4.2mm;color:#5b4a78}
+#certs .ft span:last-child{text-align:center}
+#certs .ft i{display:block;width:55mm;border-bottom:.4mm solid #b3a6c9;height:12mm}
+@media print{body.certon>*:not(#certs){display:none!important}#certs{background:#fff}#certs .bar{display:none}#certs .c{margin:0;zoom:1!important}#certs *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+#certs{position:fixed;inset:0;z-index:50;overflow:auto;direction:rtl}
+#certs .bar .bk{background:#fff}
+body.certon{overflow:hidden}
+@media print{body.certon{background:#fff;overflow:visible}#certs{position:static;overflow:visible}}
+</style>
+<div class="bar"><span>${preview ? 'معاينة: هكذا تبدو الشهادة باسم مشاركٍ حقيقيّ وعدد صلواته حتى الآن' : ar(list.length) + ' ' + (list.length === 1 ? 'شهادة' : list.length <= 10 ? 'شهادات' : 'شهادة') + ' — اختر «حفظ بصيغة PDF» من نافذة الطباعة'}</span>${preview ? '' : '<button type="button" id="ct-p">طباعة / حفظ PDF</button>'}<button type="button" class="bk" id="ct-x">رجوع</button></div>
+${list.map(page).join('')}`;
+  document.body.appendChild(box);
+  document.body.classList.add('certon');
+  // على الجوال تُصغَّر الصفحات لتُرى كاملة؛ والطباعة بمقاسها A4
+  const fit = () => { const z = Math.min(1, (innerWidth - 16) / 1123); box.querySelectorAll('.c').forEach(x => x.style.zoom = z); };
+  fit(); addEventListener('resize', fit); box._fit = fit;
+  $('ct-x').onclick = closeCerts;
+  if ($('ct-p')) $('ct-p').onclick = () => print();
+}
+function closeCerts() {
+  const b = $('certs'); if (!b) return;
+  removeEventListener('resize', b._fit); b.remove(); document.body.classList.remove('certon');
 }
 
 /* ───────────────────────── التوجيه ───────────────────────── */
