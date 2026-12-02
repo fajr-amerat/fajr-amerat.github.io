@@ -516,7 +516,7 @@ function guideHtml(c) {
   <ol>
     <li><b>أضِف المساجد قبل نشر الرابط.</b> في «المساجد» ← «إضافة مساجد»: اكتب المدينة، ثم اسم كل مسجدٍ في سطر، واضغط «إضافة المساجد». تظهر للأولياء فورًا، والمكرّر يُتخطّى.</li>
     <li><b>انشر رابط التسجيل للأولياء</b> في مجموعات واتساب:
-      <div class="link">${esc(reg)}</div><button class="mini" id="g-copy" type="button">نسخ رابط التسجيل</button></li>
+      <div class="link">${esc(reg)}</div><button class="mini" id="g-copy" type="button">نسخ رابط التسجيل</button> <button class="mini y" id="g-poster" type="button">📣 ملصق برمز QR</button></li>
     <li><b>الوليّ يسجّل ابنه أو ابنته مرّةً واحدة</b>، فيصله رابطٌ خاصٌّ يعلّم منه كل صباح: صلّى، أو فاتته، أو له عذر. يُعلَّم اليوم أو الأمس فقط، والفائتة تُحسب ولا يبدأ العدّ من جديد.</li>
     <li><b>لا حاجة لإرسال الروابط:</b> الوليّ الذي سجّل بنفسه يصله الرابط فورًا، ويُحفظون على جواله في «أبناؤنا». ترسل أنت فقط إن سجّلتَ المشارك نيابةً عن وليّه، أو ضاع الرابط: ابحث عنه في «المسجّلون» واضغط «أرسل رابطه لوليّه» فيفتح واتساب برسالةٍ جاهزة. ولو أعاد الوليّ التسجيل بالاسم والجوال نفسيهما وصله الرابط نفسه.</li>
     <li><b>مساجد أضافها الأولياء:</b> تظهر في «تنتظر الاعتماد». اضغط «اعتماد» إن كان الاسم صحيحًا، أو اختر من «دمج في…» المسجدَ الصحيح إن كان مكرّرًا أو مكتوبًا بإملاءٍ آخر، فيُنقل المسجّلون عليه إليه.</li>
@@ -571,7 +571,7 @@ function renderAdmin() {
   const days = []; for (let i = 1; i <= T; i++) days.push(A.daily.find(d => d.d === i) || { d: i, p: 0 });
   const mx = Math.max(1, kids.length);
   app.innerHTML = `<h1>${esc(c.title)}</h1><div class="org">${esc(c.org || '')} · البداية ${esc(c.start)} · ${c.today < 1 ? 'لم تبدأ' : c.today > N ? 'انتهت' : 'اليوم ' + ar(c.today) + ' من ' + ar(N)}</div>
-  <div class="arow"><button type="button" class="mini y" id="a-ref">↻ تحديث</button><span>آخر تحديث ${aAt ? aAt.toLocaleTimeString('ar-u-nu-latn', { hour: 'numeric', minute: '2-digit' }) : ''}</span></div>
+  <div class="arow"><button type="button" class="mini y" id="a-ref">↻ تحديث</button><button type="button" class="mini y" id="a-poster">📣 ملصق التسجيل (QR)</button><span>آخر تحديث ${aAt ? aAt.toLocaleTimeString('ar-u-nu-latn', { hour: 'numeric', minute: '2-digit' }) : ''}</span></div>
   ${aMsg ? `<p class="err" style="color:#ffd2c6">${esc(aMsg)}</p>` : ''}
   ${guideHtml(c)}
   <div class="card">
@@ -624,6 +624,7 @@ function renderAdmin() {
   store.set('fajr_guide_seen_' + CODE, true);
   $('guide').ontoggle = e => { aGuide = e.target.open; };
   $('g-copy').onclick = async e => { try { await navigator.clipboard.writeText(BASE + (CODE === DEF_CODE ? '' : '?c=' + CODE)); e.target.textContent = 'نُسخ ✓'; } catch { e.target.textContent = 'انسخه من الإطار أعلاه'; } };
+  $('a-poster').onclick = $('g-poster').onclick = () => posterView(c);
   $('thr').oninput = e => { aThr = +e.target.value; renderAdmin(); $('thr').focus(); };
   $('a-reg').onclick = () => adminCall({ action: 'REG_OPEN', value: c.reg_open === 'Y' ? 'N' : 'Y' });
   $('a-csv').onclick = () => csv(rows);
@@ -786,6 +787,124 @@ ${list.map(page).join('')}`;
   $('ct-x').onclick = closeCerts;
   if ($('ct-p')) $('ct-p').onclick = () => print();
 }
+/* ─────────── 📣 ملصق التسجيل: رمز QR صورةً تُشارك على واتساب، ونسخةٌ فاتحة تُطبع A4 (كأهل الفجر بألوان العامرات) ─────────── */
+const regLink = () => BASE + (CODE === DEF_CODE ? '' : '?c=' + CODE);
+let qrP = null;
+function loadQr() {
+  if (window.qrcode) return Promise.resolve();
+  return qrP || (qrP = new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = 'vendor/qrcode.js?v=144';
+    s.onload = ok; s.onerror = () => { qrP = null; no(new Error('تعذّر تحميل مولّد الرمز — تأكّد من الإنترنت')); };
+    document.head.appendChild(s);
+  }));
+}
+const loadImg = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+function rrect(x, l, t, w, h, r) { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); }
+// يصغّر الخطّ حتى يتّسع النصّ للعرض
+function fitText(x, txt, weight, size, family, maxW) { let s = size; do { x.font = `${weight} ${s}px ${family}`; s -= 2; } while (x.measureText(txt).width > maxW && s > 20); }
+// light: للطباعة (خلفيةٌ بيضاء توفّر الحبر)؛ وإلا بنفسجيّةٌ داكنة كالموقع للمشاركة
+async function posterCanvas(c, url, scale, light) {
+  await loadQr();
+  try { await Promise.all(['700 80px "Reem Kufi"', '700 36px "IBM Plex Sans Arabic"', '500 30px "IBM Plex Sans Arabic"'].map(f => document.fonts.load(f))); } catch {}
+  const W = 1080, H = 1350, cv = document.createElement('canvas');
+  cv.width = W * scale; cv.height = H * scale;
+  const x = cv.getContext('2d'); x.scale(scale, scale); x.textAlign = 'center'; x.direction = 'rtl';
+  const P = light ? { ink: '#1d1640', soft: '#5f5880', title: '#5b3f86', gold: '#a87410', url: '#5f5880' }
+                  : { ink: '#ffffff', soft: 'rgba(255,255,255,.82)', title: '#ffffff', gold: '#f5c04a', url: 'rgba(255,255,255,.75)' };
+  const PLEX = '"IBM Plex Sans Arabic", Tahoma, sans-serif', KUFI = '"Reem Kufi", "IBM Plex Sans Arabic", sans-serif';
+  if (light) {
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    const g = x.createLinearGradient(0, 0, 0, H * .45); g.addColorStop(0, '#f1ecfa'); g.addColorStop(1, '#ffffff'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#7d5aa8'; x.lineWidth = 6; rrect(x, 26, 26, W - 52, H - 52, 36); x.stroke();
+    x.strokeStyle = '#d4a537'; x.lineWidth = 2; rrect(x, 40, 40, W - 80, H - 80, 28); x.stroke();
+  } else {
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120b30'); g.addColorStop(.55, '#2a1b63'); g.addColorStop(1, '#7d5aa8'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  }
+  const r = x.createRadialGradient(W / 2, H + 160, 40, W / 2, H + 160, 760);
+  r.addColorStop(0, light ? 'rgba(245,192,74,.35)' : 'rgba(245,192,74,.55)'); r.addColorStop(1, 'rgba(245,192,74,0)'); x.fillStyle = r; x.fillRect(0, 0, W, H);
+  let y = 86;
+  const lg = await loadImg('icon-512.png');
+  if (lg) {
+    x.save(); x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowBlur = 18; x.fillStyle = '#fff'; rrect(x, W / 2 - 80, y, 160, 160, 34); x.fill(); x.restore();
+    if (light) { x.strokeStyle = '#ddd5f2'; x.lineWidth = 2; rrect(x, W / 2 - 80, y, 160, 160, 34); x.stroke(); }
+    const k = Math.min(136 / lg.width, 136 / lg.height); x.drawImage(lg, W / 2 - lg.width * k / 2, y + 80 - lg.height * k / 2, lg.width * k, lg.height * k);
+    y += 210;
+  } else y += 40;
+  x.fillStyle = P.soft; fitText(x, c.org || '', 600, 36, PLEX, W - 160); x.fillText(c.org || '', W / 2, y);
+  y += 108; x.fillStyle = P.title; if ('wordSpacing' in x) x.wordSpacing = '16px';
+  fitText(x, c.title || '', 700, 88, KUFI, W - 140); x.fillText(c.title || '', W / 2, y);
+  if ('wordSpacing' in x) x.wordSpacing = '0px';
+  // الحملة بدأت ⇒ «انطلقت» لا «تبدأ»
+  const sub = (c.today >= 1 ? 'انطلقت ' : 'تبدأ ') + fmtG.format(dayDate(c.start, 1)) + ' · ' + certDays(c.days);
+  y += 72; x.fillStyle = P.gold; fitText(x, sub, 700, 36, PLEX, W - 160); x.fillText(sub, W / 2, y);
+  // الرمز في بطاقةٍ بيضاء (حدٌّ أبيض حوله يلزم لقراءته)
+  y += 44;
+  const q = window.qrcode(0, 'M'); q.addData(url); q.make();
+  const n = q.getModuleCount(), cell = Math.floor(440 / n), qs2 = cell * n, card = qs2 + 2 * 44, cx = (W - card) / 2;
+  x.save(); x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowBlur = light ? 0 : 26; x.fillStyle = '#fff'; rrect(x, cx, y, card, card, 34); x.fill(); x.restore();
+  if (light) { x.strokeStyle = '#ddd5f2'; x.lineWidth = 3; rrect(x, cx, y, card, card, 34); x.stroke(); }
+  x.fillStyle = '#1a1140';
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) x.fillRect(cx + 44 + j * cell, y + 44 + i * cell, cell, cell);
+  y += card + 72;
+  x.fillStyle = P.ink; x.font = `700 44px ${PLEX}`; x.fillText('امسح الرمز بكاميرا جوّالك', W / 2, y);
+  y += 54; x.fillStyle = P.soft; x.font = `500 32px ${PLEX}`; x.fillText('وسجّل ابنك أو ابنتك في دقيقة', W / 2, y);
+  y += 56; x.direction = 'ltr'; x.fillStyle = P.url; const u = url.replace(/^https?:\/\//, '').replace(/\/$/, ''); fitText(x, u, 500, 30, PLEX, W - 180); x.fillText(u, W / 2, y);
+  x.direction = 'rtl';
+  return cv;
+}
+async function posterView(c) {
+  const url = regLink();
+  closePoster();
+  const box = document.createElement('div');
+  box.id = 'poster';
+  box.innerHTML = `<style>
+#poster{position:fixed;inset:0;z-index:50;overflow:auto;background:#ece8f3;direction:rtl;font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;color:#1d1640}
+#poster .bar{position:sticky;top:0;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px;background:#24164f;color:#fff;font-size:14px;z-index:2}
+#poster .bar button{font:inherit;font-weight:700;padding:9px 16px;border:0;border-radius:10px;cursor:pointer;background:#fff;color:#1d1640}
+#poster .bar .wa{background:#1f9e57;color:#fff}
+#poster .bar .pr{background:#f5c04a}
+#poster .pv{display:block;width:min(92vw,460px);margin:14px auto;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#poster .msg{text-align:center;margin:10px 16px;font-size:14.5px}
+#poster .pp{display:none}
+body.poston{overflow:hidden}
+@page{size:A4 portrait;margin:10mm}
+@media print{body.poston{background:#fff;overflow:visible}body.poston>*:not(#poster){display:none!important}#poster{position:static;overflow:visible;background:#fff}
+  #poster .bar,#poster .pv,#poster .msg{display:none!important}#poster .pp{display:block;width:100%;max-height:277mm;object-fit:contain;margin:0 auto}}
+</style>
+<div class="bar"><button type="button" class="wa" id="ps-wa">مشاركة على واتساب</button><button type="button" class="pr" id="ps-pr">طباعة / PDF</button><button type="button" id="ps-dl">تنزيل الصورة</button><button type="button" id="ps-x">رجوع</button></div>
+<p class="msg" id="ps-msg">جارٍ تجهيز الملصق…</p><img class="pv" id="ps-img" alt="ملصق التسجيل"><img class="pp" id="ps-print" alt="">`;
+  document.body.appendChild(box);
+  document.body.classList.add('poston');
+  $('ps-x').onclick = closePoster;
+  let dark, blob;
+  try {
+    dark = await posterCanvas(c, url, 1, false);
+    $('ps-img').src = dark.toDataURL('image/png');
+    blob = await new Promise(ok => dark.toBlob(ok, 'image/png'));
+    $('ps-msg').textContent = 'أرسله في مجموعات الأولياء، أو اطبعه وعلّقه في المساجد والمدارس';
+  } catch (e) { $('ps-msg').textContent = e.message; return; }
+  const name = 'fajr-' + CODE + '.png';
+  const text = `${c.title} — ${c.org || ''}\nسجّل ابنك أو ابنتك من هنا:\n${url}`;
+  const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); };
+  $('ps-dl').onclick = download;
+  // الجوال: مشاركة الصورة مع النصّ إلى واتساب مباشرة؛ وإلا تُنزَّل الصورة ويُفتح واتساب بالنصّ والرابط
+  $('ps-wa').onclick = async () => {
+    const file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    download();
+    $('ps-msg').textContent = 'نُزّلت صورة الملصق — أرفقها في محادثة واتساب التي فُتحت';
+    open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  };
+  $('ps-pr').onclick = async e => {
+    const b = e.target; b.disabled = true; b.textContent = 'لحظة…';
+    try { if (!$('ps-print').src) { $('ps-print').src = (await posterCanvas(c, url, 2, true)).toDataURL('image/png'); await $('ps-print').decode(); } print(); }
+    catch (x) { $('ps-msg').textContent = x.message; }
+    b.disabled = false; b.textContent = 'طباعة / PDF';
+  };
+}
+function closePoster() { const b = $('poster'); if (b) { b.remove(); document.body.classList.remove('poston'); } }
 function closeCerts() {
   const b = $('certs'); if (!b) return;
   removeEventListener('resize', b._fit); b.remove(); document.body.classList.remove('certon');
