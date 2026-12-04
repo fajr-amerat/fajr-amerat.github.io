@@ -203,7 +203,7 @@ function renderKid(token) {
     <p class="note">يبقى الرابط كما هو، ولا يتغيّر شيءٌ من الأيام المعلَّمة</p></div>`
   : ''}
   <div class="meta">${esc(K.kid.place || (F ? 'تصلّي في بيتها' : ''))}${K.kid.place_pending === 'Y' ? ' · ينتظر اعتماد المسجد' : ''}${K.kid.city ? ' · ' + esc(K.kid.city) : ''}${kRename ? '' : ` · <button type="button" class="linkbtn" id="rn-open">${kInfo ? esc(kInfo) : 'تصحيح الاسم'}</button>`}</div>
-  <div class="ring${M.T >= 2 && M.T <= M.N && M.st(M.T - 1) === 'O' ? ' sm' : ''}">${ringSvg(M)}<div class="mid"><div class="big">${ar(M.p)}</div><div class="of">صلاةَ فجرٍ من ${ar(M.N)}</div><div class="day">${dayTxt}</div></div></div>
+  <div class="ring${M.T >= 2 && M.T <= M.N && Array.from({ length: M.G }, (_, j) => M.T - 1 - j).some(i => i >= 1 && M.st(i) === 'O') ? ' sm' : ''}">${ringSvg(M)}<div class="mid"><div class="big">${ar(M.p)}</div><div class="of">صلاةَ فجرٍ من ${ar(M.N)}</div><div class="day">${dayTxt}</div></div></div>
   <div class="row3"><div><b>${ar(M.p)}</b><span>${w('صلّاها', 'صلّتها')}</span></div><div><b>${ar(M.miss)}</b><span>${w('فاتته', 'فاتتها')}</span></div><div><b>${ar(done ? 0 : Math.max(0, M.N - Math.max(M.T, 0)))}</b><span>يومًا بقيت</span></div></div>`;
 
   if (!started) {
@@ -504,6 +504,31 @@ let A = null, aKey = store.get('fajr_admin_' + CODE, ''), aQ = '', aG = '', aPla
 // قائمة المسجّلين صفحاتٌ: 40 ثم «اعرض آخرين» — وكل تغييرٍ في البحث أو التصفية يعيدها إلى 40
 const PAGE = 40;
 let aLim = PAGE, aAt = null, aTab = store.get('fajr_admin_tab', 'kids') === 'places' ? 'places' : 'kids';
+// ⏳ مهلة تعليم الأيام السابقة: القيمة المختارة تنتظر التأكيد (null = لا تغيير معلَّق)
+let aGrace = null;
+const graceTxt = n => n === 1 ? 'يومٌ واحد (الأمس)' : n === 2 ? 'يومان' : ar(n) + ' أيام';
+const graceGen = n => n === 1 ? 'يومٍ واحد' : n === 2 ? 'يومين' : ar(n) + ' أيام';
+const graceRule = n => n === 1 ? 'اليوم أو الأمس فقط' : 'اليوم أو ' + (n === 2 ? 'اليومين السابقين' : 'الأيام ' + ar(n) + ' السابقة');
+// أيام from..to (داخل المبادرة) بأسمائها: «فجر الثلاثاء 1 ديسمبر (اليوم 1)»
+function dayList(c, from, to) {
+  const out = [];
+  for (let i = Math.max(1, from); i <= Math.min(to, c.days); i++) out.push(`فجر ${fmtG.format(dayDate(c.start, i))} (اليوم ${ar(i)})`);
+  return out;
+}
+// التنبيه قبل تغيير المهلة: ماذا يُفتح أو يُغلق الآن بالأيام نفسها
+function graceWarn(c, g, nKids) {
+  const T = c.today, old = c.grace, up = g > old;
+  const days = T < 1 ? [] : up ? dayList(c, T - g, T - old - 1) : dayList(c, T - old, T - g - 1);
+  let h = `<div class="gwarn${up ? '' : ' down'}" role="alert"><b>⚠️ تنبيه: تغيير المهلة من ${esc(graceGen(old))} إلى ${esc(graceGen(g))}</b>
+    <p>يسري فورًا على كل المسجّلين (${ar(nKids)})، فيستطيع الوليّ تعليم ${esc(graceRule(g))}. ومن كانت صفحة ابنه مفتوحة يراه بعد تحديثها.</p>`;
+  if (T < 1) h += '<p>لم تبدأ المبادرة بعد، فلا يتغيّر شيءٌ الآن.</p>';
+  else if (!days.length) h += '<p>لا يتغيّر يومٌ الآن، ويظهر أثره في الأيام القادمة.</p>';
+  else if (up) h += `<p><b>يُفتح للتعليم من جديد:</b> ${days.map(esc).join(' · ')}.</p>
+    <p>من لم يُعلَّم له شيءٌ فيها يستطيع تعليمه الآن، وتبقى «بانتظار التعليم» حتى تنتهي مهلتها ثم تُحسب فائتة. وأعداد هذه الأيام في «الصلاة يومًا بيوم» قد تزيد.</p>`;
+  else h += `<p><b>🔴 يُغلق فورًا:</b> ${days.map(esc).join(' · ')}.</p>
+    <p>لا يستطيع أحدٌ تعليمها بعد الآن، ومن لم يعلّمها تُحسب له فائتة. وما عُلِّم فيها يبقى كما هو.</p>`;
+  return h + `<div class="tools"><button type="button" class="mini ${up ? 'y' : 'r'}" id="g-ok">نعم، غيّرها إلى ${esc(graceGen(g))}</button><button type="button" class="mini" id="g-no">إلغاء</button></div></div>`;
+}
 // مفتاح الشخص: الاسم الأوّل واسم الأب بعد التوحيد — يطابق name_key في QMC_FAJR_PKG حرفًا بحرف
 function nameNorm(s) {
   let l = String(s || '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْـ]/g, '');
@@ -529,7 +554,7 @@ function guideHtml(c) {
     <li><b>أضِف المساجد قبل نشر الرابط.</b> في «المساجد» ← «إضافة مساجد»: اكتب المدينة، ثم اسم كل مسجدٍ في سطر، واضغط «إضافة المساجد». تظهر للأولياء فورًا، والمكرّر يُتخطّى.</li>
     <li><b>انشر رابط التسجيل للأولياء</b> في مجموعات واتساب:
       <div class="link">${esc(reg)}</div><button class="mini" id="g-copy" type="button">نسخ رابط التسجيل</button> <button class="mini y" id="g-poster" type="button">📣 ملصق برمز QR</button></li>
-    <li><b>الوليّ يسجّل ابنه أو ابنته مرّةً واحدة</b>، فيصله رابطٌ خاصٌّ يعلّم منه كل صباح: صلّى، أو فاتته، أو له عذر. يُعلَّم اليوم أو الأمس فقط، والفائتة تُحسب ولا يبدأ العدّ من جديد.</li>
+    <li><b>الوليّ يسجّل ابنه أو ابنته مرّةً واحدة</b>، فيصله رابطٌ خاصٌّ يعلّم منه كل صباح: صلّى، أو فاتته، أو له عذر. يُعلَّم ${esc(graceRule(c.grace))} (تغيّرها من «مهلة تعليم الأيام السابقة»)، والفائتة تُحسب ولا يبدأ العدّ من جديد.</li>
     <li><b>لا حاجة لإرسال الروابط:</b> الوليّ الذي سجّل بنفسه يصله الرابط فورًا، ويُحفظون على جواله في «أبناؤنا». ترسل أنت فقط إن سجّلتَ المشارك نيابةً عن وليّه، أو ضاع الرابط: ابحث عنه في «المسجّلون» واضغط «أرسل رابطه لوليّه» فيفتح واتساب برسالةٍ جاهزة، وإن تغيّر رقم وليّه فاضغط «نسخ رابطه» وأرسله إلى رقمه الجديد. ولو أعاد الوليّ التسجيل بالاسم والجوال نفسيهما وصله الرابط نفسه.</li>
     <li><b>مساجد أضافها الأولياء:</b> تظهر في «تنتظر الاعتماد». اضغط «اعتماد» إن كان الاسم صحيحًا، أو اختر من «دمج في…» المسجدَ الصحيح إن كان مكرّرًا أو مكتوبًا بإملاءٍ آخر، فيُنقل المسجّلون عليه إليه.</li>
     <li><b>المتابعة اليومية:</b> «علّموا اليوم» و«صلّوا فجر اليوم» في أعلى الصفحة، ومخطّط الصلاة يومًا بيوم. ومن قلّت صلاته: رتّب «المسجّلون» بالأكثر صلاة، وتواصل مع وليّه بلمس رقم جواله (يفتح واتساب).</li>
@@ -602,6 +627,10 @@ function renderAdmin() {
           const r = d.p / mx, t = d.d === c.today;
           return `<i class="${t ? 't' : r >= .5 ? 'dk' : ''}"${t ? '' : ` style="background:rgba(125,90,168,${(.12 + .88 * r).toFixed(2)})"`} title="اليوم ${ar(d.d)}: ${ar(d.p)} صلّوا"><small>${ar(d.d)}</small><b>${ar(d.p)}</b></i>`; }).join('')}</div>`; })()}</div>
     </div>
+    <div class="grace"><label for="a-grace"><b>مهلة تعليم الأيام السابقة</b></label>
+      <select id="a-grace">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}"${n === (aGrace ?? c.grace) ? ' selected' : ''}>${graceTxt(n)}</option>`).join('')}</select>
+      <span class="muted">الوليّ يعلّم ${esc(graceRule(c.grace))}</span>
+      ${aGrace !== null && aGrace !== c.grace ? graceWarn(c, aGrace, kids.length) : ''}</div>
   </div>
   <div class="tabs" role="tablist">
     <button type="button" role="tab" data-tab="kids" aria-selected="${aTab === 'kids'}">المسجّلون <small>${ar(kids.length)}</small></button>
@@ -639,6 +668,17 @@ function renderAdmin() {
   $('a-poster').onclick = $('g-poster').onclick = () => posterView(c);
   $('thr').oninput = e => { aThr = +e.target.value; renderAdmin(); $('thr').focus(); };
   $('a-reg').onclick = () => adminCall({ action: 'REG_OPEN', value: c.reg_open === 'Y' ? 'N' : 'Y' });
+  // ⏳ الاختيار لا يحفظ: يعرض التنبيه، والحفظ بـ«نعم» وحدها
+  $('a-grace').onchange = e => { const g = +e.target.value; aGrace = g === c.grace ? null : g; renderAdmin(); if ($('g-ok')) $('g-ok').scrollIntoView({ block: 'nearest' }); };
+  if ($('g-no')) $('g-no').onclick = () => { aGrace = null; renderAdmin(); };
+  if ($('g-ok')) $('g-ok').onclick = async e => {
+    const g = aGrace; e.target.disabled = true; e.target.textContent = 'جارٍ الحفظ…';
+    await adminCall({ action: 'GRACE_SET', value: String(g) });
+    if (A.campaign.grace !== g) return;   // الخطأ ظاهرٌ أعلى اللوحة، والتنبيه باقٍ لإعادة المحاولة
+    aGrace = null;
+    renderAdmin();
+    if ($('a-grace')) { const s = $('a-grace').parentNode.querySelector('.muted'); s.textContent = '✓ حُفظت: الوليّ يعلّم ' + graceRule(g); s.classList.add('gsaved'); }
+  };
   $('a-csv').onclick = () => csv(rows);
   // 👁 معاينة الشهادة باسم مشاركٍ حقيقيّ: صاحب أكثر الصلوات حتى الآن (وبالاسم عند التعادل)
   $('a-cprev').onclick = () => {
